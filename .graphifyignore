@@ -1,0 +1,20 @@
+**/bin/
+**/obj/
+.vs/
+dist/
+graphify-out/
+Hinhdangthep/
+src/data/shapes_bmp/
+Spec & form/
+*.xlsx
+*.xlsm
+*.xlam
+*.exe
+*.dll
+*.pdb
+*.bmp
+*.png
+*.rtf
+*.zip
+*.log
+*.tmp

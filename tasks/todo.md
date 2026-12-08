@@ -158,3 +158,6 @@
 ### - [x] `ECO-01`: Kết nối an toàn `zOfit` vào `$HOME/.zapp-brain` (`05-Apps-Knowledge/zofit/`, `AGENTS.md`, `GEMINI.md`, `.agents/rules/git_sync_rules.md`, `docs/LESSONS_LEARNED.md`, `docs/ARCHITECTURE_DECISIONS.md`, `scripts/sync_to_brain.sh`)
 - **Verify**: `dotnet test` 22/22 PASS, `validate_brain.py` PASS, `scripts/sync_to_brain.sh` harvest & idempotency PASS, Git hooks & build pipeline nguyên vẹn.
 
+### - [x] `ECO-02`: Chuẩn hóa Bộ nhớ 3 Tầng zApp (`PROJECT_MEMORY.md`, `docs/project_memory_full.md`, `docs/PROJECT_HANDOVER_AND_DEBUG_GUIDE.md`, `scripts/check_memory_health.py`) & Đồ thị Tri thức Graphify (`.graphifyignore`, `scripts/update_knowledge_graph.sh`, `graphify-out/`)
+- **Verify**: `python scripts/check_memory_health.py` PASS, `scripts/update_knowledge_graph.sh` + `graphify query` OK, `dotnet test` 22/22 PASS, `scripts/sync_to_brain.sh` PASS.
+

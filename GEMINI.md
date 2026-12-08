@@ -9,7 +9,7 @@ Tài liệu này là quy tắc bất biến dành cho mọi AI Agent (Antigravit
 
 ## 1. QUY TẮC BẮT ĐẦU PHIÊN (Session Initialization, Drift Guard & Đồng Bộ Đa Máy)
 
-Khi người dùng yêu cầu: **"Đọc file memory dự án và tiếp tục phát triển dự án"** (hoặc bắt đầu một phiên làm việc mới trên bất kỳ máy tính nào):
+Khi người dùng yêu cầu: **"Đọc file memory dự án và tiếp tục phát triển dự án"** (hoặc `"đọc memory dự án và ..."` trên bất kỳ máy tính nào):
 
 1. **Kiểm tra Drift Guard và Cập nhật Git Repository Mới Nhất**:
    - Nếu thư mục hiện tại chưa có kho Git:
@@ -26,20 +26,20 @@ Khi người dùng yêu cầu: **"Đọc file memory dự án và tiếp tục p
      ```
      Đảm bảo luôn làm việc trên nhánh `main` và có mã nguồn mới nhất từ `https://github.com/magicxlll/zOfit.git`.
 
-2. **Nạp Ngữ Cảnh Dự Án Theo Thứ Tự Ưu Tiên**:
-   - Đọc kỹ `memory.md`:
-     - Xem **Mục 2. Trạng thái hiện tại (Snapshot)** để biết phiên bản, kết quả build/test gần nhất.
-     - Xem **Mục 5. Bài học kỹ thuật & Bẫy đã xử lý** để tuyệt đối không lặp lại lỗi cũ.
-     - Xem **Mục 6. Nhật ký phiên làm việc** để biết phiên trước vừa làm gì.
+2. **Nạp Ngữ Cảnh Dự Án Theo Chuẩn Bộ Nhớ 3 Tầng**:
+   - Đọc **100% `PROJECT_MEMORY.md`** (Tầng 1 Working Memory `<= 32 KB / 320 dòng`, nắm ngay kiến trúc, phiên bản, 5 BƯỚC trượt gần nhất & 8 bài học nóng; đối chiếu `memory.md` nếu cần).
    - Đọc `tasks/todo.md` để xác định các task đang chờ triển khai.
-   - Đọc `docs/LESSONS_LEARNED.md` và `docs/ARCHITECTURE_DECISIONS.md` để nắm bài học & ADR gần nhất.
-   - Đọc phần đặc tả liên quan trong `docs/spec.md` nếu động vào nghiệp vụ QS / BIM / CAD / Rebar.
+   - Đọc sâu Tầng 2 (`docs/LESSONS_LEARNED.md`, `docs/ARCHITECTURE_DECISIONS.md`, `docs/project_memory_full.md`, `docs/PROJECT_HANDOVER_AND_DEBUG_GUIDE.md`) và `docs/spec.md` khi cần đối chiếu nghiệp vụ QS / BIM / CAD / Rebar.
 
 ---
 
-## 2. TRA CỨU TRI THỨC TIẾT KIỆM TOKEN (`zapp-brain`)
+## 2. TRA CỨU TRI THỨC TIẾT KIỆM TOKEN (`graphify` + `zapp-brain`)
 
-- **KHÔNG** đọc tràn lan các file thô trong `$HOME/.zapp-brain`. Khi cần tra cứu chuẩn chung hệ sinh thái, bài học dùng chung hoặc case của `zofit`, luôn chạy:
+- **Mã nguồn nội bộ (`graphify`):** Trước khi grep/đọc hàng loạt file nguồn, truy vấn đồ thị AST của dự án (`graphify-out/graph.json`):
+  ```sh
+  graphify query "<câu hỏi kỹ thuật>" --budget 1500
+  ```
+- **Tri thức hệ sinh thái (`zapp-brain`):** **KHÔNG** đọc tràn lan các file thô trong `$HOME/.zapp-brain`. Khi cần tra cứu chuẩn chung hệ sinh thái, bài học dùng chung hoặc case của `zofit`, luôn chạy:
   ```sh
   zapp-brain query "<từ khóa>" --budget 1500
   ```
@@ -50,7 +50,15 @@ Khi người dùng yêu cầu: **"Đọc file memory dự án và tiếp tục p
 
 ---
 
-## 3. QUY TẮC TỰ ĐỘNG HỌC NGƯỢC & SAO LƯU SAU MỖI PHIÊN DEBUG / PHÁT TRIỂN
+## 3. KIẾN TRÚC BỘ NHỚ 3 TẦNG & CẢNH BÁO NGỮ CẢNH PHIÊN
+
+- **Tầng 0 (`AGENTS.md` / `GEMINI.md`)**: Chỉ thị bất biến (`AGENTS.md <= 18 KB / 200 dòng`).
+- **Tầng 1 (`PROJECT_MEMORY.md`)**: `<= 32 KB / 320 dòng`, tối đa **5 `BƯỚC`** ở Mục III và **15 bài học nóng** ở Mục IV; chi tiết cũ xoay vòng về `docs/project_memory_full.md` & `docs/LESSONS_LEARNED.md` (giữ `memory.md` đồng bộ tương thích ngược).
+- **Cảnh báo Ngữ cảnh Phiên**: Chạm **Ngưỡng Vàng (`~120k–150k tokens`)** nhắc chạy `/compact`; chạm **Ngưỡng Đỏ (`~200k–250k tokens`)** chốt `PROJECT_MEMORY.md` + `docs/LESSONS_LEARNED.md` + Graphify + `sync_to_brain.sh` + `git push` rồi đề xuất phiên mới sạch.
+
+---
+
+## 4. QUY TẮC TỰ ĐỘNG HỌC NGƯỢC & SAO LƯU SAU MỖI PHIÊN DEBUG / PHÁT TRIỂN
 
 Sau mỗi phiên debug, sửa lỗi, hoàn thành một tính năng, hoặc trước khi kết thúc phiên:
 
@@ -59,11 +67,18 @@ Sau mỗi phiên debug, sửa lỗi, hoàn thành một tính năng, hoặc trư
      ```powershell
      dotnet test engine/zOfit.Engine.Tests/zOfit.Engine.Tests.csproj
      ```
+   - Chạy kiểm định sức khỏe Bộ nhớ 3 Tầng:
+     ```powershell
+     python scripts/check_memory_health.py
+     ```
+   - Cập nhật lại đồ thị Graphify (`graphify-out/` được `.gitignore` bỏ qua):
+     - Git Bash / macOS / Linux: `bash scripts/update_knowledge_graph.sh --incremental`
+     - Windows PowerShell: `& "C:\Program Files\Git\bin\bash.exe" scripts/update_knowledge_graph.sh --incremental`
    - Nếu có thay đổi ở mã nguồn VBA hoặc Engine cần phát hành: Chạy `build/build_release.ps1` để kiểm tra E2E COM.
-   - Mọi unit test phải **PASS 100% (0 errors)** trước khi commit.
+   - Mọi unit test & `check_memory_health.py` phải **PASS 100% (0 errors)** trước khi commit.
 
 2. **Cập Nhật Bộ Nhớ Dự Án & Đồng Bộ Về `zapp-brain`**:
-   - Cập nhật `memory.md` (ngày giờ, trạng thái snapshot ở Mục 2, nhật ký ở Mục 6) và đánh dấu `[x]` trong `tasks/todo.md`.
+   - Cập nhật `PROJECT_MEMORY.md`, `memory.md` (Mục 2 & Mục 6) và đánh dấu `[x]` trong `tasks/todo.md`.
    - Ghi nhận RCA + quy tắc phòng tránh mới vào `docs/LESSONS_LEARNED.md` theo định dạng `N. **Tiêu đề:** ...`:
      - Nếu bài học dùng chung được cho các app khác trong hệ sinh thái zApp, gắn nhãn **`[GLOBAL:security|uiux|audio|git|standard]`** trong tiêu đề để tự thăng hạng về `04-Lessons-Learned/`.
      - Nếu bài học chỉ đặc thù cho `zOfit` (Excel/VBA/AutoCAD), **không** gắn `[GLOBAL]` để giữ gọn trong `05-Apps-Knowledge/zofit/zofit-LESSONS.md`.
@@ -88,7 +103,7 @@ Sau mỗi phiên debug, sửa lỗi, hoàn thành một tính năng, hoặc trư
 
 ---
 
-## 4. CÁC NGUYÊN TẮC KỸ THUẬT BẤT DI BẤT DỊCH (Technical Invariants)
+## 5. CÁC NGUYÊN TẮC KỸ THUẬT BẤT DI BẤT DỊCH (Technical Invariants)
 
 1. **100% Công Thức Excel Sống (Pure Excel Formula Output)**:
    - Toàn bộ bảng tính chi tiết và bảng thống kê thép phải dùng 100% công thức Excel sống tương thích Excel 2007–365.
@@ -104,7 +119,7 @@ Sau mỗi phiên debug, sửa lỗi, hoàn thành một tính năng, hoặc trư
    - Hoàn toàn độc lập, không yêu cầu kết nối mạng, không gửi dữ liệu ra ngoài, và không phụ thuộc dịch vụ AI đám mây.
 
 4. **Bảo Vệ Kích Thước File Git**:
-   - Tuyệt đối không commit file nhị phân lớn $> 100\text{ MB}$ (file bộ cài `dist/setup/zOfit_QS_Pro_Setup.exe`, `zofit-engine.exe`, thư mục `bin/`, `obj/`, `.vs/`).
+   - Tuyệt đối không commit file nhị phân lớn $> 100\text{ MB}$ (file bộ cài `dist/setup/zOfit_QS_Pro_Setup.exe`, `zofit-engine.exe`, thư mục `bin/`, `obj/`, `.vs/`) hoặc `graphify-out/`.
    - Luôn duy trì file `.gitignore` chuẩn hóa.
 
 5. **Zero-PII & Không Phá Hooks / Build Pipeline**:

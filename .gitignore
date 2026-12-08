@@ -30,3 +30,6 @@ $RECYCLE.BIN/
 
 # Keep prebuilt add-in
 !dist/zOfit_QS_Pro.xlam
+
+# Graphify knowledge graph (regenerated locally via scripts/update_knowledge_graph.sh)
+graphify-out/
