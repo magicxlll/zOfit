@@ -111,6 +111,8 @@ Public Sub Ribbon_OnAction(ByVal control As IRibbonControl)
             modTools.ExportCleanXlsx
         Case "btnEngineTest"
             modEngineBridge.TestEnginePing True
+        Case "btnCheckUpdate"
+            modEngineBridge.CheckForUpdates True
         Case "btnAbout"
             modUnicode.MsgBoxU "zOfit QS Pro v" & modVersion.ZOFIT_VERSION & _
                 modUnicode.U(" (Ki\u1ebfn tr\u00fac Lai: Excel Add-in + .NET 8 Engine)\n" & _

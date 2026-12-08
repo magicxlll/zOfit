@@ -419,3 +419,30 @@ Private Function ParseNumber() As Double
     numStr = Mid$(mJsonText, startPos, mJsonIdx - startPos)
     ParseNumber = Val(numStr)
 End Function
+
+Public Sub CheckForUpdates(Optional ByVal showMsg As Boolean = True)
+    Dim reqJson As String, resJson As String, errMsg As String
+    reqJson = "{""channel"":""release""}"
+    If Not RunEngineCommand("check_update", reqJson, resJson, errMsg, 0) Then
+        If showMsg Then modUnicode.MsgBoxU errMsg, vbExclamation
+        Exit Sub
+    End If
+
+    Dim root As Object, dataObj As Object
+    Set root = JsonParseObject(resJson)
+    If root Is Nothing Then
+        If showMsg Then modUnicode.MsgBoxU resJson, vbInformation
+        Exit Sub
+    End If
+
+    On Error Resume Next
+    Set dataObj = root("data")
+    On Error GoTo 0
+    If Not dataObj Is Nothing Then
+        Dim msgText As String
+        msgText = CStr(dataObj("message"))
+        If showMsg Then modUnicode.MsgBoxU msgText, vbInformation
+    ElseIf showMsg Then
+        modUnicode.MsgBoxU CStr(root("message")), vbInformation
+    End If
+End Sub

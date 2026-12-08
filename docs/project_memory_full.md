@@ -78,3 +78,8 @@
 ### BƯỚC 13 (`S14`, `2026-12-08`) — Wave 9: Trusted Packaging, Code Signing & Manual Toolkit (`v3.5.0` / `CP-9`)
 - Tạo `build/sign_artifacts.ps1` ký Authenticode SHA-256 + RFC3161 (`-RequireSigning` fail-closed), cập nhật `build/build_release.ps1` sinh `release-manifest.json` & `.sha256`, tạo `build/test_install_bat.ps1` kiểm chứng `install_addin.bat --dry-run --silent`.
 - Ban hành `docs/HUONG_DAN_MANUAL_DXRXC.md`, bổ sung `InsertManualDxRxCTemplate` trong `modQsGenerator.bas` + sub-menu Ribbon `Mẫu MANUAL (DxRxC)` và kiểm thử `SyncEngineTests` cho cả 4 nhóm `MANUAL` (`SOIL_EXC`, `CONC_MISC`, `CONC_SUB`, `CONC_SUP`).
+
+### BƯỚC 14 (`S15`, `2026-12-08`) — Wave 10: Dual-Profile OTA & `ZAPP-ACT v2.0` Opt-In (`v4.0.0` / `CP-10`)
+- Tạo `ZofitDistributionConfig` (mặc định `OfflineOnly` 0 mạng, bật `CommercialOptIn` qua `#if ZOFIT_COMMERCIAL_OPTIN`), `UpdateCheckService` fail-closed (HTTPS allowlist, SHA-256 64-hex, Anti-Loop SemVer), `build/publish_ota_manifest.ps1` tách 2 kênh `version-debug.json` / `version.json`, và nút Ribbon `btnCheckUpdate` + `modEngineBridge.CheckForUpdates`.
+- Triển khai `ZappActivationClient` tuân thủ `ZAPP-ACT v2.0` (`app_id = "zofit"`, `https://zapi.zit.io.vn`): Windows CNG `ECDSA P-256` (cấm fallback software key), `crypt32.dll` DPAPI `ProtectBytes`/`UnprotectBytes`, chuẩn hóa `DerToP1363` đúng 64 byte (`r_32 || s_32`), kiểm tra offline lease `<= 36h` & Offline Signed Voucher + `ActivationForm`.
+- Kiểm chứng song song 2 profile (`OfflineOnly` + `CommercialOptIn`) đạt `63/63` xUnit PASS, full Excel COM/Golden BHFLEX/UIAutomation PASS.

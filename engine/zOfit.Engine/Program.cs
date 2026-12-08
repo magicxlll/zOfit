@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Forms;
+using ZOfit.Engine.Distribution;
 using ZOfit.Engine.Generators;
 using ZOfit.Engine.Models;
 using ZOfit.Engine.Parsers;
@@ -342,6 +343,33 @@ public static class Program
                     Takeoff = takeoff,
                     Message = takeoff.Messages.FirstOrDefault() ?? "Hoàn tất đo hình học CAD."
                 });
+            }
+
+            case "check_update":
+            {
+                var req = string.IsNullOrWhiteSpace(inputJson)
+                    ? new UpdateCheckRequest()
+                    : (JsonSerializer.Deserialize<UpdateCheckRequest>(inputJson, JsonOpts) ?? new UpdateCheckRequest());
+                var data = UpdateCheckService.CheckForUpdateAsync(req, GetAppVersion()).GetAwaiter().GetResult();
+                return Ok("check_update", data.Message, data);
+            }
+
+            case "activation_status":
+            {
+                var req = string.IsNullOrWhiteSpace(inputJson)
+                    ? new ActivationStatusRequest()
+                    : (JsonSerializer.Deserialize<ActivationStatusRequest>(inputJson, JsonOpts) ?? new ActivationStatusRequest());
+                var status = ZappActivationClient.GetStatus();
+                if (req.ShowDialog)
+                {
+                    var hCon = GetConsoleWindow();
+                    if (hCon != IntPtr.Zero) ShowWindow(hCon, 0);
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+                    using var dlg = new ActivationForm(status);
+                    dlg.ShowDialog();
+                }
+                return Ok("activation_status", status.Message, status);
             }
 
             default:

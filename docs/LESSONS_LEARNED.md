@@ -38,3 +38,11 @@
 8. **Chuẩn Hóa Locale Dấu Phẩy Thập Phân (`DecimalSeparator = ,`):**
    - **RCA:** Máy người dùng đặt locale Excel/Windows với `DecimalSeparator = ,` và `ThousandsSeparator = .` làm vỡ parse số JSON hoặc lỗi công thức nếu truyền chuỗi số dấu phẩy vào Excel COM.
    - **Quy chuẩn:** Mọi JSON trao đổi giữa VBA và `.NET 8` Engine phải dùng `CultureInfo.InvariantCulture` (dấu chấm `.`) ở C# và `Replace(..., ",", ".")` ở VBA; mọi công thức ghi qua COM dùng cú pháp chuẩn US-English.
+
+9. **`Tcvn3Converter` Phải Có Guard Nhận Diện TCVN3 Trước Khi Map Latin-1 (`LooksLikeTcvn3`):**
+   - **RCA:** Các chữ cái hoa tiếng Việt Unicode có mã Latin-1 `<= 0xFF` (`É`, `Ê`, `Ý`) trùng mã byte bảng TCVN3 nên nếu map trực tiếp không kiểm tra trước sẽ biến `"THÉP TRÊN"` thành `"THẫP TRấN"` và làm trượt nhận diện cột header.
+   - **Quy chuẩn:** Luôn kiểm tra `LooksLikeTcvn3` (không chứa ký tự `> 0xFF`, khớp token cụm từ CAD hoặc marker byte TCVN3 rõ ràng) trước khi thay thế ký tự, và giữ nguyên `'Ø'` khi đứng ngay trước chữ số.
+
+10. **Parser Bảng CAD & Ranh Giới `MANUAL`: Bắt Buộc Tiền Tố Đường Kính, Guard `grp.Count >= 2` & Đúng `SectionKey`:**
+    - **RCA:** (a) Regex đai không bắt buộc tiền tố `(?:D|d|phi|%%c|Ø)?` có thể bắt nhầm chuỗi `"3A 500"` trong `"C3A 500x500"`; (b) chạy `DetectColumnAnchors` trên dòng text thô đơn lẻ (`grp.Count == 1`) làm bỏ qua nhầm dữ liệu 1 dòng; (c) dòng `MANUAL` trong `RcDetailGenerator` chỉ được gắn lại đúng mục khi `SectionKey` khớp một trong các mục engine hỗ trợ (`SOIL_EXC`, `CONC_SUB`, `CONC_SUP`, `CONC_MISC`).
+    - **Quy chuẩn:** Yêu cầu tiền tố đường kính tường minh trong Regex thép CAD, chỉ gọi `DetectColumnAnchors` khi `grp.Count >= 2`, và dùng đúng `SectionKey` chuẩn của `RcDetailGenerator`.

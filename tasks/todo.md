@@ -163,7 +163,7 @@
 
 ---
 
-# Roadmap Kế Tiếp (`v3.3.0` → `v4.0.0` — Chờ Chủ dự án duyệt triển khai)
+# Roadmap Kế Tiếp (`v3.3.0` → `v4.0.0` — Hoàn tất 21/21 Tasks `CP-7..CP-10`)
 
 > **Đặc tả:** [SPEC_V3_3_TO_V4_ROADMAP.md](../docs/SPEC_V3_3_TO_V4_ROADMAP.md) · **Kế hoạch chi tiết:** [plan_v3_3_to_v4.md](plan_v3_3_to_v4.md)
 
@@ -172,7 +172,7 @@
 | **Wave 7** *(Prerequisite)* | `v3.3.0` | Ổn định Nền tảng, SSOT Version, Portable Build, `CONSTRAINTS.md`, Hardening MCP/xUnit | 6 | 6/6 | ✅ Hoàn tất (`CP-7`) |
 | **Wave 8** | `v3.4.0` | Mở rộng AutoCAD MCP (Cột, Móng, Vách/Sàn, Đo Pline/Area/Dim) | 7 | 7/7 | ✅ Hoàn tất (`CP-8`) |
 | **Wave 9** | `v3.5.0` | Code Signing, Release Manifest + `.sha256`, `install_addin.bat` Test & Bộ mẫu `MANUAL` `DxRxC` | 4 | 4/4 | ✅ Hoàn tất (`CP-9`) |
-| **Wave 10** *(Opt-In)* | `v4.0.0` | Dual-Channel OTA & Hardware Activation `ZAPP-ACT v2.0` (`app_id=zofit`) | 4 | 0/4 | ⏳ Sau `CP-9` |
+| **Wave 10** *(Opt-In)* | `v4.0.0` | Dual-Channel OTA & Hardware Activation `ZAPP-ACT v2.0` (`app_id=zofit`) | 4 | 4/4 | ✅ Hoàn tất (`CP-10`) |
 
 ## Wave 7 (`v3.3.0`) — Foundation Stabilization *(Bắt buộc đi trước)*
 - [x] `W7-T01`: Thiết lập Version SSOT (`VERSION` + `Directory.Build.props`) và đọc version động trong `Engine`, `Installer`, `modRibbon.bas`
@@ -198,8 +198,8 @@
 - [x] `W9-T04`: Kiểm thử & Đóng gói Checkpoint `CP-9` (`v3.5.0`)
 
 ## Wave 10 (`v4.0.0`, Opt-In) — zApp Ecosystem Distribution
-- [ ] `W10-T01`: Cờ cấu hình `OfflineOnly` mặc định & `UpdateCheckService` (HTTPS allowlist, SHA-256 64-hex, Anti-Loop)
-- [ ] `W10-T02`: Tích hợp Ribbon `Kiểm tra cập nhật` & `build/publish_ota_manifest.ps1` (2 kênh `version-debug.json` / `version.json`)
-- [ ] `W10-T03`: `ZappActivationClient` (Windows CNG/DPAPI `ECDSA P-256`, chuẩn hóa `DerToP1363` 64-byte, Offline Lease / Voucher)
-- [ ] `W10-T04`: Kiểm chứng Dual-Profile (`OfflineOnly` + `CommercialOptIn`) & Checkpoint `CP-10` (`v4.0.0`)
+- [x] `W10-T01`: Cờ cấu hình `OfflineOnly` mặc định & `UpdateCheckService` (HTTPS allowlist, SHA-256 64-hex, Anti-Loop)
+- [x] `W10-T02`: Tích hợp Ribbon `Kiểm tra cập nhật` & `build/publish_ota_manifest.ps1` (2 kênh `version-debug.json` / `version.json`)
+- [x] `W10-T03`: `ZappActivationClient` (Windows CNG/DPAPI `ECDSA P-256`, chuẩn hóa `DerToP1363` 64-byte, Offline Lease / Voucher)
+- [x] `W10-T04`: Kiểm chứng Dual-Profile (`OfflineOnly` + `CommercialOptIn`) & Checkpoint `CP-10` (`v4.0.0`)
 

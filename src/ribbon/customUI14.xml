@@ -186,6 +186,11 @@
                   imageMso="ConnectToServer"
                   screentip="Kiểm tra kết nối Hybrid Local Engine (zofit-engine.exe)"
                   onAction="Ribbon_OnAction" />
+          <button id="btnCheckUpdate" label="Kiểm tra cập nhật" size="normal"
+                  imageMso="Refresh"
+                  screentip="Kiểm tra cập nhật (chỉ kích hoạt ở bản thương mại Opt-In)"
+                  supertip="Bản Offline nội bộ luôn giữ nguyên trạng thái không gọi Internet."
+                  onAction="Ribbon_OnAction" />
           <button id="btnAbout" label="Hướng dẫn" size="normal"
                   imageMso="Help"
                   onAction="Ribbon_OnAction" />
