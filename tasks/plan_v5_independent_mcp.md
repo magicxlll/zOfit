@@ -20,8 +20,12 @@
 
 ---
 
-## Lộ trình Kế tiếp (`M3 → M6` cho `v5.0` GA)
-- **`M3`**: Hoàn thiện vẽ & bóc tách CAD `BeamEngine` + `SlabEngine` + `SlabPlanRecognizer` (`36+` Golden Scenarios).
-- **`M4`**: Hoàn thiện `ColumnEngine` + `FoundationPileEngine` (`MD/DC/MB/CP`) + `WallTankEngine` (`50+` Golden Scenarios).
-- **`M5`**: `StairEngine` + `GeneralNotesEngine` (`35` `SK_*`) + Shop Cut 1D (`11.7m/12m`) & Coupler + Finishing/Infra CAD Feed.
-- **`M6`**: Đóng gói hợp nhất `zOfit_QS_Pro_Setup.exe` v5.0 cài cả `.xlam`, `zofit-engine.exe`, `zofit-mcp.exe` và `.bundle` AutoCAD.
+## Mục tiêu Đợt 2 (`v5.0.0` GA = Milestones `M3 → M6`: Full Structural Detailing & Unified Installer)
+
+| Task | Tên | Thành phần chính | Trạng thái |
+|---|---|---| :---: |
+| `V5-M3-T01` | Drafting Primitives & ShopCut 1D | `DraftingPrimitivesHelper`, `ShopCut1DEngine` (`11.7m/12m`, Coupler `D>=20`, `40D`) | `[x]` |
+| `V5-M3-T02` | Beam & Slab Detailing (`36` Golden Scenarios) | `BeamDetailingEngine` (`SC01..10`), `SlabPlanRecognizer`, `SlabDetailingEngine` (`SL-01..26`) | `[x]` |
+| `V5-M4-T01` | Column, Foundation/Pile & Wall/Tank (`59+` Scenarios) | `ColumnDetailingEngine` (`COL-01..08`), `FoundationPileDetailingEngine` (`51`), `WallTankDetailingEngine` | `[x]` |
+| `V5-M5-T01` | Stair, General Notes (`35 SK_*`), Feed & Plot | `StairDetailingEngine`, `GeneralNotesEngine` (`AutoFix`), `FinishingInfraCadFeed`, `PlotToPdf` (`74` actions) | `[x]` |
+| `V5-M6-T01` | Hợp nhất `--mcp` & Bộ cài 1-Click `v5.0.0` GA | `ZOfit.Engine.Mcp.McpProtocolRouter`, `zOfit.CadHost.bundle.zip`, `InstallService`, `build_release.ps1` (`81/81` PASS) | `[x]` |

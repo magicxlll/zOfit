@@ -29,15 +29,15 @@ public sealed class MainForm : Form
         };
         _lblTitle = new Label
         {
-            Text = $"zOfit QS Pro v{ver} (Hybrid Excel Add-in + Engine)",
+            Text = $"zOfit QS Pro v{ver} (Excel + AutoCAD 2021-2027+ MCP)",
             ForeColor = Color.White,
-            Font = new Font("Segoe UI", 13f, FontStyle.Bold),
+            Font = new Font("Segoe UI", 12.2f, FontStyle.Bold),
             Location = new Point(18, 12),
             AutoSize = true
         };
         var lblSub = new Label
         {
-            Text = "Nhập 1 lần QS_Data & QS_Spec  →  Tự sinh Detail, TKT Thép, Hoàn thiện, Hạ tầng & Link BOQ",
+            Text = "Excel Add-in + AutoCAD .bundle + Stdio MCP Server  →  100% Clean-Room Offline",
             ForeColor = Color.FromArgb(210, 226, 248),
             Font = new Font("Segoe UI", 8.8f),
             Location = new Point(18, 42),

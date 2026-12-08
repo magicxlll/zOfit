@@ -57,4 +57,5 @@ public interface ICadHostAdapter
     int HighlightEntities(IReadOnlyList<string> handles, int colorIndex = 3, bool zoomToFit = true);
     bool Regen();
     bool SendCommand(string command);
+    PlotToPdfResult PlotToPdf(PlotToPdfInput input);
 }

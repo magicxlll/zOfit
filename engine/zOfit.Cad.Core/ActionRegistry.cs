@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using ZOfit.Cad.Core.Structural;
 
 namespace ZOfit.Cad.Core;
 
@@ -381,6 +382,297 @@ public sealed class ActionRegistry
             var input = DeserializeOrDefault<FoundationCheckInput>(p);
             var res = StructuralCheckKernel.CheckFoundation(input);
             return new CadActionResult { Success = true, Action = "check_foundation", Message = $"Foundation {res.Mark}: {res.TotalSteelWeightKg:0.##} kg", Data = res };
+        });
+
+        // M3-M5 Drafting, TitleBlock, Axes, PlotToPdf
+        Register("setup_drawing_standard", "Drafting", "Ensure standard zOfit TCVN layers in mm.", "{ sheetScale? }", p =>
+        {
+            var layers = DraftingPrimitivesHelper.SetupDrawingStandard(_host, GetDouble(p, "sheetScale", 100));
+            return new CadActionResult { Success = true, Action = "setup_drawing_standard", Message = $"Initialized {layers.Count} TCVN layers", Data = layers };
+        });
+        Register("insert_title_block", "Drafting", "Draw TCVN title block (A0..A4) scaled by sheetScale.", "{ paper?, sheetScale?, origin?, projectName?, itemName?, drawingCode? }", p =>
+        {
+            var res = DraftingPrimitivesHelper.InsertTitleBlock(_host, DeserializeOrDefault<TitleBlockInput>(p));
+            return new CadActionResult { Success = true, Action = "insert_title_block", Message = $"Inserted {res.Paper} frame", Handles = res.Handles, Data = res };
+        });
+        Register("draw_grid_axes", "Drafting", "Draw X/Y grid axes with 8mm paper bubbles and 2-layer dims.", "{ xCoords, yCoords, xLabels?, yLabels?, sheetScale? }", p =>
+        {
+            var handles = DraftingPrimitivesHelper.DrawGridAxes(_host, DeserializeOrDefault<GridAxesInput>(p));
+            return Ok("draw_grid_axes", $"Drew grid axes ({handles.Count} entities)", handles);
+        });
+        Register("draw_rc_section", "Drafting", "Draw RC rectangular/circular cross section with stirrups and bars.", "{ position, scale?, name?, shape?, widthMm?, heightMm?, coverMm? }", p =>
+        {
+            var handles = DraftingPrimitivesHelper.DrawRcSection(_host, DeserializeOrDefault<RcSectionDrawInput>(p));
+            return Ok("draw_rc_section", $"Drew RC section ({handles.Count} entities)", handles);
+        });
+        Register("draw_rebar_schedule", "Drafting", "Draw D01..D41 rebar schedule table on CAD.", "{ position, title?, items, sheetScale? }", p =>
+        {
+            var items = p.HasValue && p.Value.TryGetProperty("items", out var itProp)
+                ? (JsonSerializer.Deserialize<List<StructuralRebarItem>>(itProp.GetRawText(), JsonOpts) ?? new List<StructuralRebarItem>())
+                : new List<StructuralRebarItem>();
+            string h = DraftingPrimitivesHelper.DrawRebarScheduleTable(_host, GetPoint(p, "position"), GetString(p, "title") ?? "BANG THONG KE THEP", items, GetDouble(p, "sheetScale", 50));
+            return Ok("draw_rebar_schedule", "Drew rebar schedule table", new[] { h });
+        });
+        Register("plot_to_pdf", "Drafting", "Plot drawing extents to PDF using AutoCAD DWG To PDF.pc3.", "{ outputFolder?, fileName?, paperSize?, styleSheet?, printer? }", p =>
+        {
+            var res = _host.PlotToPdf(DeserializeOrDefault<PlotToPdfInput>(p));
+            return new CadActionResult { Success = res.Success, Action = "plot_to_pdf", Message = res.Message, Data = res };
+        });
+
+        // M3 Beam Detailing & 10 Scenarios
+        Register("detail_beam", "Beam", "Draw RC beam elevation, 3-zone sections, D01..D41 schedule + save NOD BEAM_*.", "{ mark, widthMm, heightMm, spans:[...], position?, useShopStockSplit? }", p =>
+        {
+            var res = BeamDetailingEngine.DetailBeam(_host, DeserializeOrDefault<BeamDetailInput>(p));
+            return new CadActionResult { Success = true, Action = "detail_beam", Message = $"Detailed beam {res.Mark} ({res.CheckResult.TotalSteelWeightKg:0.##} kg)", Handles = res.Handles, Data = res };
+        });
+        Register("list_beams", "Beam", "List detailed beams stored in DWG NOD.", "{}", _ =>
+        {
+            var list = BeamDetailingEngine.ListBeams(_host);
+            return new CadActionResult { Success = true, Action = "list_beams", Message = $"Found {list.Count} beam(s)", Data = list };
+        });
+        Register("get_beam", "Beam", "Read stored beam model by mark from DWG NOD.", "{ mark }", p =>
+        {
+            var b = BeamDetailingEngine.GetBeam(_host, GetString(p, "mark") ?? "D1");
+            return new CadActionResult { Success = b != null, Action = "get_beam", Message = b != null ? "Found beam" : "Beam not found", Data = b };
+        });
+        Register("delete_beam", "Beam", "Delete beam entities & NOD record by mark.", "{ mark }", p =>
+        {
+            bool ok = BeamDetailingEngine.DeleteBeam(_host, GetString(p, "mark") ?? "");
+            return new CadActionResult { Success = ok, Action = "delete_beam", Message = ok ? "Deleted beam" : "Beam not found" };
+        });
+        Register("list_beam_scenarios", "Beam", "List 10 Golden Beam scenarios SC01..SC10.", "{}", _ =>
+        {
+            var list = BeamScenarioCatalog.ListScenarios();
+            return new CadActionResult { Success = true, Action = "list_beam_scenarios", Message = $"{list.Count} beam scenarios", Data = list };
+        });
+        Register("detail_beam_scenario", "Beam", "Detail one of SC01..SC10 beam scenarios.", "{ code, position? }", p =>
+        {
+            var b = BeamScenarioCatalog.BuildScenario(GetString(p, "code") ?? "SC01");
+            if (p.HasValue && TryGetProp(p, "position") != null) b.Position = GetPoint(p, "position");
+            var res = BeamDetailingEngine.DetailBeam(_host, b);
+            return new CadActionResult { Success = true, Action = "detail_beam_scenario", Message = $"Detailed scenario {b.Mark}", Handles = res.Handles, Data = res };
+        });
+
+        // M3 Slab Detailing, Plan Recognizer & 26 Scenarios
+        Register("detail_slab", "Slab", "Draw RC slab plan, rebar schedule + save NOD SLAB_*.", "{ mark, panels:[...], openings:[...], origin?, useShopStockSplit? }", p =>
+        {
+            var res = SlabDetailingEngine.DetailSlab(_host, DeserializeOrDefault<SlabDetailInput>(p));
+            return new CadActionResult { Success = true, Action = "detail_slab", Message = $"Detailed slab {res.Mark} ({res.CheckResult.TotalSteelWeightKg:0.##} kg)", Handles = res.Handles, Data = res };
+        });
+        Register("list_slabs", "Slab", "List detailed slabs stored in DWG NOD.", "{}", _ =>
+        {
+            var list = SlabDetailingEngine.ListSlabs(_host);
+            return new CadActionResult { Success = true, Action = "list_slabs", Message = $"Found {list.Count} slab(s)", Data = list };
+        });
+        Register("get_slab", "Slab", "Read stored slab model by mark from DWG NOD.", "{ mark }", p =>
+        {
+            var s = SlabDetailingEngine.GetSlab(_host, GetString(p, "mark") ?? "S1");
+            return new CadActionResult { Success = s != null, Action = "get_slab", Message = s != null ? "Found slab" : "Slab not found", Data = s };
+        });
+        Register("delete_slab", "Slab", "Delete slab entities & NOD record by mark.", "{ mark }", p =>
+        {
+            bool ok = SlabDetailingEngine.DeleteSlab(_host, GetString(p, "mark") ?? "");
+            return new CadActionResult { Success = ok, Action = "delete_slab", Message = ok ? "Deleted slab" : "Slab not found" };
+        });
+        Register("list_slab_scenarios", "Slab", "List 26 Golden Slab scenarios SL-01..SL-26.", "{ group? }", p =>
+        {
+            var list = SlabScenarioCatalog.ListScenarios(GetString(p, "group"));
+            return new CadActionResult { Success = true, Action = "list_slab_scenarios", Message = $"{list.Count} slab scenarios", Data = list };
+        });
+        Register("detail_slab_scenario", "Slab", "Detail one of SL-01..SL-26 slab scenarios.", "{ code, origin? }", p =>
+        {
+            var s = SlabScenarioCatalog.BuildScenario(GetString(p, "code") ?? "SL-01");
+            if (p.HasValue && TryGetProp(p, "origin") != null) s.Origin = GetPoint(p, "origin");
+            var res = SlabDetailingEngine.DetailSlab(_host, s);
+            return new CadActionResult { Success = true, Action = "detail_slab_scenario", Message = $"Detailed slab scenario {s.Mark}", Handles = res.Handles, Data = res };
+        });
+        Register("recognize_slab_plan", "Slab", "Recognize slab panels & openings from CAD polylines and labels.", "{ handles?, layer?, floorMark?, defaultThicknessMm? }", p =>
+        {
+            var handles = GetStringList(p, "handles");
+            var ents = handles.Count > 0
+                ? _host.QueryEntities(new CadQueryFilter { Layer = GetString(p, "layer"), MaxCount = 500 })
+                : _host.GetSelection();
+            if (ents.Count == 0) ents = _host.QueryEntities(new CadQueryFilter { Layer = GetString(p, "layer"), MaxCount = 500 });
+            var polyHandles = handles.Count > 0 ? handles : ents.Where(e => e.EntityType == "LWPOLYLINE").Select(e => e.Handle).ToList();
+            var inspected = polyHandles.Count > 0 ? _host.InspectEntities(polyHandles) : new List<CadInspectedEntity>();
+            var rec = SlabPlanRecognizer.Recognize(ents, inspected, DeserializeOrDefault<SlabRecognizeOptions>(p));
+            return new CadActionResult { Success = true, Action = "recognize_slab_plan", Message = rec.Messages.FirstOrDefault() ?? "Recognized", Data = rec };
+        });
+
+        // M4 Column, Foundation/Pile, Wall/Tank
+        Register("detail_column", "Column", "Draw RC column elevation + section + schedule & save NOD COL_*.", "{ mark, widthMm, depthMm, heightMm, mainBars, stirrups }", p =>
+        {
+            var res = ColumnDetailingEngine.DetailColumn(_host, DeserializeOrDefault<ColumnDetailInput>(p));
+            return new CadActionResult { Success = true, Action = "detail_column", Message = $"Detailed column {res.Mark}", Handles = res.Handles, Data = res };
+        });
+        Register("list_columns", "Column", "List detailed columns in DWG NOD.", "{}", _ =>
+        {
+            var list = ColumnDetailingEngine.ListColumns(_host);
+            return new CadActionResult { Success = true, Action = "list_columns", Message = $"Found {list.Count} column(s)", Data = list };
+        });
+        Register("get_column", "Column", "Read stored column model by mark.", "{ mark }", p =>
+        {
+            var c = ColumnDetailingEngine.GetColumn(_host, GetString(p, "mark") ?? "C1");
+            return new CadActionResult { Success = c != null, Action = "get_column", Message = c != null ? "Found column" : "Column not found", Data = c };
+        });
+        Register("delete_column", "Column", "Delete column entities & NOD record.", "{ mark }", p =>
+        {
+            bool ok = ColumnDetailingEngine.DeleteColumn(_host, GetString(p, "mark") ?? "");
+            return new CadActionResult { Success = ok, Action = "delete_column", Message = ok ? "Deleted column" : "Not found" };
+        });
+        Register("list_column_scenarios", "Column", "List 8 column scenarios COL-01..COL-08.", "{}", _ =>
+        {
+            var list = ColumnDetailingEngine.ListScenarios();
+            return new CadActionResult { Success = true, Action = "list_column_scenarios", Message = $"{list.Count} column scenarios", Data = list };
+        });
+        Register("detail_column_scenario", "Column", "Detail one of COL-01..COL-08 scenarios.", "{ code, position? }", p =>
+        {
+            var c = ColumnDetailingEngine.BuildScenario(GetString(p, "code") ?? "COL-01");
+            if (p.HasValue && TryGetProp(p, "position") != null) c.Position = GetPoint(p, "position");
+            var res = ColumnDetailingEngine.DetailColumn(_host, c);
+            return new CadActionResult { Success = true, Action = "detail_column_scenario", Message = $"Detailed column {c.Mark}", Handles = res.Handles, Data = res };
+        });
+
+        Register("detail_foundation", "Foundation", "Draw footing/pile cap/strip/pile + lean concrete + schedule & save NOD FTG_*.", "{ mark, family?, lengthMm, widthMm, heightMm, pileCount? }", p =>
+        {
+            var res = FoundationPileDetailingEngine.DetailFoundation(_host, DeserializeOrDefault<FoundationDetailInput>(p));
+            return new CadActionResult { Success = true, Action = "detail_foundation", Message = $"Detailed foundation {res.Mark}", Handles = res.Handles, Data = res };
+        });
+        Register("list_foundations", "Foundation", "List detailed foundations/piles in DWG NOD.", "{}", _ =>
+        {
+            var list = FoundationPileDetailingEngine.ListFoundations(_host);
+            return new CadActionResult { Success = true, Action = "list_foundations", Message = $"Found {list.Count} foundation(s)", Data = list };
+        });
+        Register("get_foundation", "Foundation", "Read stored foundation model by mark.", "{ mark }", p =>
+        {
+            var f = FoundationPileDetailingEngine.GetFoundation(_host, GetString(p, "mark") ?? "M1");
+            return new CadActionResult { Success = f != null, Action = "get_foundation", Message = f != null ? "Found foundation" : "Not found", Data = f };
+        });
+        Register("delete_foundation", "Foundation", "Delete foundation entities & NOD record.", "{ mark }", p =>
+        {
+            bool ok = FoundationPileDetailingEngine.DeleteFoundation(_host, GetString(p, "mark") ?? "");
+            return new CadActionResult { Success = ok, Action = "delete_foundation", Message = ok ? "Deleted foundation" : "Not found" };
+        });
+        Register("list_foundation_scenarios", "Foundation", "List 51 foundation & pile scenarios (MD/DC/MB/CP).", "{}", _ =>
+        {
+            var list = FoundationScenarioCatalog.ListScenarios();
+            return new CadActionResult { Success = true, Action = "list_foundation_scenarios", Message = $"{list.Count} scenarios", Data = list };
+        });
+        Register("detail_foundation_scenario", "Foundation", "Detail one of 51 foundation/pile scenarios.", "{ code, position? }", p =>
+        {
+            var f = FoundationScenarioCatalog.BuildScenario(GetString(p, "code") ?? "MD-01");
+            if (p.HasValue && TryGetProp(p, "position") != null) f.Position = GetPoint(p, "position");
+            var res = FoundationPileDetailingEngine.DetailFoundation(_host, f);
+            return new CadActionResult { Success = true, Action = "detail_foundation_scenario", Message = $"Detailed foundation {f.Mark}", Handles = res.Handles, Data = res };
+        });
+
+        Register("check_wall", "WallTank", "Check RC shear/tank wall per TCVN 5574:2018.", "{ mark, lengthMm, thicknessMm, heightMm, isTank? }", p =>
+        {
+            var res = WallTankDetailingEngine.CheckWall(DeserializeOrDefault<WallDetailInput>(p));
+            return new CadActionResult { Success = true, Action = "check_wall", Message = $"Wall {res.Mark}: {res.TotalSteelWeightKg:0.##} kg", Data = res };
+        });
+        Register("detail_wall", "WallTank", "Draw shear/tank wall plan + section + schedule & save NOD WALL_*.", "{ mark, lengthMm, thicknessMm, heightMm, isTank? }", p =>
+        {
+            var res = WallTankDetailingEngine.DetailWall(_host, DeserializeOrDefault<WallDetailInput>(p));
+            return new CadActionResult { Success = true, Action = "detail_wall", Message = $"Detailed wall {res.Mark}", Handles = res.Handles, Data = res };
+        });
+        Register("list_walls", "WallTank", "List detailed walls in DWG NOD.", "{}", _ =>
+        {
+            var list = WallTankDetailingEngine.ListWalls(_host);
+            return new CadActionResult { Success = true, Action = "list_walls", Message = $"Found {list.Count} wall(s)", Data = list };
+        });
+        Register("get_wall", "WallTank", "Read stored wall model by mark.", "{ mark }", p =>
+        {
+            var w = WallTankDetailingEngine.GetWall(_host, GetString(p, "mark") ?? "V1");
+            return new CadActionResult { Success = w != null, Action = "get_wall", Message = w != null ? "Found wall" : "Not found", Data = w };
+        });
+        Register("delete_wall", "WallTank", "Delete wall entities & NOD record.", "{ mark }", p =>
+        {
+            bool ok = WallTankDetailingEngine.DeleteWall(_host, GetString(p, "mark") ?? "");
+            return new CadActionResult { Success = ok, Action = "delete_wall", Message = ok ? "Deleted wall" : "Not found" };
+        });
+
+        // M5 Stair, General Notes (35 SK_*), ShopCut1D & zOfit Exclusive Feeds
+        Register("check_stair", "Stair", "Check RC stair per TCVN 5574:2018.", "{ mark, floorHeightMm, flightWidthMm, waistThicknessMm }", p =>
+        {
+            var res = StairDetailingEngine.CheckStair(DeserializeOrDefault<StairDetailInput>(p));
+            return new CadActionResult { Success = true, Action = "check_stair", Message = $"Stair {res.Mark}: {res.TotalSteelWeightKg:0.##} kg", Data = res };
+        });
+        Register("detail_stair", "Stair", "Draw RC stair plan & crossed-corner section + schedule & save NOD STAIR_*.", "{ mark, floorHeightMm, flightWidthMm, waistThicknessMm }", p =>
+        {
+            var res = StairDetailingEngine.DetailStair(_host, DeserializeOrDefault<StairDetailInput>(p));
+            return new CadActionResult { Success = true, Action = "detail_stair", Message = $"Detailed stair {res.Mark}", Handles = res.Handles, Data = res };
+        });
+        Register("detail_stair_batch", "Stair", "Detail multiple stairs in batch.", "{ stairs:[...] }", p =>
+        {
+            var list = p.HasValue && p.Value.TryGetProperty("stairs", out var stProp)
+                ? (JsonSerializer.Deserialize<List<StairDetailInput>>(stProp.GetRawText(), JsonOpts) ?? new List<StairDetailInput>())
+                : new List<StairDetailInput> { new() };
+            var res = StairDetailingEngine.DetailStairBatch(_host, list);
+            return new CadActionResult { Success = true, Action = "detail_stair_batch", Message = $"Detailed {res.Count} stair(s)", Data = res };
+        });
+        Register("list_stairs", "Stair", "List detailed stairs in DWG NOD.", "{}", _ =>
+        {
+            var list = StairDetailingEngine.ListStairs(_host);
+            return new CadActionResult { Success = true, Action = "list_stairs", Message = $"Found {list.Count} stair(s)", Data = list };
+        });
+        Register("get_stair", "Stair", "Read stored stair model by mark.", "{ mark }", p =>
+        {
+            var st = StairDetailingEngine.GetStair(_host, GetString(p, "mark") ?? "ST1");
+            return new CadActionResult { Success = st != null, Action = "get_stair", Message = st != null ? "Found stair" : "Not found", Data = st };
+        });
+        Register("delete_stair", "Stair", "Delete stair entities & NOD record.", "{ mark }", p =>
+        {
+            bool ok = StairDetailingEngine.DeleteStair(_host, GetString(p, "mark") ?? "");
+            return new CadActionResult { Success = ok, Action = "delete_stair", Message = ok ? "Deleted stair" : "Not found" };
+        });
+
+        Register("generate_general_notes", "GeneralNotes", "Generate General Notes sheet + 35 SK_* sketches + save NOD GNOTE_*.", "{ preset?, language?, steelProfile?, seismicProfile?, paper?, includeSketches?, autoFixLegal? }", p =>
+        {
+            var res = GeneralNotesEngine.Generate(_host, DeserializeOrDefault<GeneralNotesInput>(p));
+            return new CadActionResult { Success = true, Action = "generate_general_notes", Message = $"Generated General Notes {res.Id}", Handles = res.Handles, Data = res };
+        });
+        Register("list_general_notes", "GeneralNotes", "List stored General Notes documents in DWG NOD.", "{}", _ =>
+        {
+            var list = GeneralNotesEngine.List(_host);
+            return new CadActionResult { Success = true, Action = "list_general_notes", Message = $"Found {list.Count} notes document(s)", Data = list };
+        });
+        Register("get_general_notes", "GeneralNotes", "Read stored General Notes document by id.", "{ id }", p =>
+        {
+            var gn = GeneralNotesEngine.Get(_host, GetString(p, "id") ?? "");
+            return new CadActionResult { Success = gn != null, Action = "get_general_notes", Message = gn != null ? "Found General Notes" : "Not found", Data = gn };
+        });
+        Register("update_general_notes", "GeneralNotes", "Re-render & update General Notes document in-place.", "{ id, preset?, language?, autoFixLegal? }", p =>
+        {
+            var res = GeneralNotesEngine.Generate(_host, DeserializeOrDefault<GeneralNotesInput>(p));
+            return new CadActionResult { Success = true, Action = "update_general_notes", Message = $"Updated General Notes {res.Id}", Handles = res.Handles, Data = res };
+        });
+        Register("list_general_notes_presets", "GeneralNotes", "List 5 presets, language/seismic options, and 35 SK_* standard sketches.", "{}", _ =>
+            new CadActionResult { Success = true, Action = "list_general_notes_presets", Message = "35 SK_* sketches & 5 presets", Data = GeneralNotesEngine.GetPresetsCatalog() });
+        Register("audit_general_notes_standards", "GeneralNotes", "Audit obsolete standards (2012/1995 -> TCVN 2018/2023/2024) with optional autoFix.", "{ preset?, standardCodes?, autoFix? }", p =>
+        {
+            var doc = DeserializeOrDefault<GeneralNotesInput>(p);
+            bool autoFix = GetBool(p, "autoFix") || doc.AutoFixLegal;
+            var rep = GeneralNotesEngine.AuditStandards(doc, autoFix);
+            return new CadActionResult { Success = true, Action = "audit_general_notes_standards", Message = $"Audited {rep.IssueCountBefore} issue(s), fixed {rep.AutoFixedCount}", Data = rep };
+        });
+
+        Register("optimize_rebar_cut_1d", "ZofitExclusive", "Optimize 11.7m/12m 1D rebar cutting + Coupler split.", "{ elementMark?, stockLengthMm?, couplerMinDiaMm?, items:[...] }", p =>
+        {
+            var res = ShopCut1DEngine.Optimize(DeserializeOrDefault<ShopCut1DInput>(p));
+            return new CadActionResult { Success = true, Action = "optimize_rebar_cut_1d", Message = $"1D Cut: {res.TotalStockBars} bars, waste={res.OverallWastePercent:0.##}%, couplers={res.TotalCouplers}", Data = res };
+        });
+        Register("extract_finishing_rooms_from_cad", "ZofitExclusive", "Extract closed room polygons + labels for QS_Rooms (Finishing).", "{ layer?, unitScaleToM? }", p =>
+        {
+            var ents = _host.QueryEntities(new CadQueryFilter { Layer = GetString(p, "layer"), MaxCount = 500 });
+            var rooms = FinishingInfraCadFeed.ExtractFinishingRooms(ents, GetDouble(p, "unitScaleToM", 0.001));
+            return new CadActionResult { Success = true, Action = "extract_finishing_rooms_from_cad", Message = $"Extracted {rooms.Count} finishing room(s)", Data = rooms };
+        });
+        Register("extract_infra_lengths_from_cad", "ZofitExclusive", "Extract pipe/road/fence polylines by layer for QS_Infra.", "{ layer?, unitScaleToM? }", p =>
+        {
+            var ents = _host.QueryEntities(new CadQueryFilter { Layer = GetString(p, "layer"), MaxCount = 500 });
+            var items = FinishingInfraCadFeed.ExtractInfraLengths(ents, GetDouble(p, "unitScaleToM", 0.001));
+            return new CadActionResult { Success = true, Action = "extract_infra_lengths_from_cad", Message = $"Extracted {items.Count} infra layer group(s)", Data = items };
         });
     }
 

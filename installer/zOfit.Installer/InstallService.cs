@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Win32;
 
 namespace ZOfit.Installer;
@@ -9,6 +11,7 @@ public sealed class InstallService
 {
     private const string XlamResource = "ZOfit.Installer.Payload.zOfit_QS_Pro.xlam";
     private const string EngineResource = "ZOfit.Installer.Payload.zofit-engine.exe";
+    private const string CadBundleResource = "ZOfit.Installer.Payload.zOfit.CadHost.bundle.zip";
     private const string XlamFileName = "zOfit_QS_Pro.xlam";
 
     public static string AppVersion
@@ -33,6 +36,12 @@ public sealed class InstallService
 
     public string EngineTargetPath => Path.Combine(EngineDirPath, "zofit-engine.exe");
 
+    public string McpCmdTargetPath => Path.Combine(EngineDirPath, "zofit-mcp.cmd");
+
+    public string CadBundleDirPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "Autodesk", "ApplicationPlugins", "zOfit.CadHost.bundle");
+
     public bool IsExcelRunning() => Process.GetProcessesByName("EXCEL").Length > 0;
 
     public bool IsAlreadyInstalled() => File.Exists(AddInTargetPath) && File.Exists(EngineTargetPath);
@@ -52,11 +61,18 @@ public sealed class InstallService
         ExtractResource(XlamResource, AddInTargetPath);
         UnblockFile(AddInTargetPath);
 
-        log?.Invoke("3. Giải nén Engine zofit-engine.exe...");
+        log?.Invoke("3. Giải nén Engine zofit-engine.exe & tạo zofit-mcp.cmd (--mcp)...");
         ExtractResource(EngineResource, EngineTargetPath);
         UnblockFile(EngineTargetPath);
+        File.WriteAllText(
+            McpCmdTargetPath,
+            "@echo off\r\n\"%~dp0zofit-engine.exe\" --mcp %*\r\n",
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
-        log?.Invoke("4. Đăng ký tự động mở Add-in trong Microsoft Excel (HKCU)...");
+        log?.Invoke("4. Cài đặt AutoCAD .bundle độc lập (2021-2027+) vào ApplicationPlugins...");
+        InstallCadBundle(log);
+
+        log?.Invoke("5. Đăng ký tự động mở Add-in trong Microsoft Excel (HKCU)...");
         var versions = DetectInstalledOfficeVersions();
         foreach (var ver in versions)
         {
@@ -65,9 +81,9 @@ public sealed class InstallService
         }
 
         File.WriteAllText(Path.Combine(EngineDirPath, "install_info.txt"),
-            $"zOfit QS Pro v{AppVersion}\r\nInstalledAt={DateTime.Now:O}\r\nAddIn={AddInTargetPath}\r\nEngine={EngineTargetPath}\r\n");
+            $"zOfit QS Pro v{AppVersion}\r\nInstalledAt={DateTime.Now:O}\r\nAddIn={AddInTargetPath}\r\nEngine={EngineTargetPath}\r\nMcpShim={McpCmdTargetPath}\r\nCadBundle={CadBundleDirPath}\r\n");
 
-        log?.Invoke("HOÀN TẤT! Mở Microsoft Excel và xem tab 'zOfit QS Pro' trên thanh Ribbon.");
+        log?.Invoke("HOÀN TẤT! Mở Microsoft Excel ('zOfit QS Pro') hoặc AutoCAD ('ZOFITMCP_START').");
     }
 
     public void Uninstall(Action<string>? log = null)
@@ -83,11 +99,65 @@ public sealed class InstallService
             UnregisterExcelAddIn(ver);
         }
 
-        log?.Invoke("2. Xóa tệp Add-in và Engine cục bộ...");
+        log?.Invoke("2. Xóa tệp Add-in, Engine và AutoCAD .bundle...");
         if (File.Exists(AddInTargetPath)) File.Delete(AddInTargetPath);
         if (Directory.Exists(EngineDirPath)) Directory.Delete(EngineDirPath, true);
+        if (Directory.Exists(CadBundleDirPath))
+        {
+            try
+            {
+                Directory.Delete(CadBundleDirPath, true);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                log?.Invoke($"[CẢNH BÁO] Không thể xóa {CadBundleDirPath} do AutoCAD đang giữ khóa ({ex.Message}). Hãy đóng AutoCAD rồi xóa thủ công nếu cần.");
+            }
+        }
 
         log?.Invoke("Đã gỡ cài đặt zOfit QS Pro sạch sẽ khỏi máy.");
+    }
+
+    private void InstallCadBundle(Action<string>? log)
+    {
+        try
+        {
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(CadBundleResource);
+            if (stream == null)
+            {
+                log?.Invoke("[CẢNH BÁO] Không tìm thấy gói AutoCAD .bundle nhúng; bỏ qua cài đặt plugin CAD.");
+                return;
+            }
+
+            Directory.CreateDirectory(CadBundleDirPath);
+            string fullRoot = Path.GetFullPath(CadBundleDirPath);
+            if (!fullRoot.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal))
+                fullRoot += Path.DirectorySeparatorChar;
+
+            using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: false);
+            foreach (var entry in archive.Entries)
+            {
+                string relPath = entry.FullName.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
+                if (string.IsNullOrEmpty(relPath)) continue;
+
+                string destPath = Path.GetFullPath(Path.Combine(fullRoot, relPath));
+                if (!destPath.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"Unsafe zip entry blocked: {entry.FullName}");
+
+                if (entry.FullName.EndsWith("/", StringComparison.Ordinal) || string.IsNullOrEmpty(entry.Name))
+                {
+                    Directory.CreateDirectory(destPath);
+                    continue;
+                }
+
+                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+                entry.ExtractToFile(destPath, overwrite: true);
+                UnblockFile(destPath);
+            }
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+        {
+            log?.Invoke($"[CẢNH BÁO] AutoCAD đang mở và giữ khóa .bundle ({ex.Message}). Excel Add-in vẫn cài đặt xong; hãy đóng AutoCAD và chạy lại Setup để cập nhật DLL CAD.");
+        }
     }
 
     private static void ExtractResource(string resName, string destPath)

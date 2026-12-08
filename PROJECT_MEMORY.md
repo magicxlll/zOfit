@@ -1,6 +1,6 @@
 # 🧠 BỘ NHỚ NÓNG DỰ ÁN (WORKING MEMORY): zOfit QS Pro
 
-> **Dự án**: `zofit` (`dotnet8-excel-vba`) | **Nhánh chính**: `main` | **Phiên bản**: `v4.1.0` (`2026-12-08`)  
+> **Dự án**: `zofit` (`dotnet8-excel-vba`) | **Nhánh chính**: `main` | **Phiên bản**: `v5.0.0` (`2026-12-09`)  
 > **Cấu hình zApp**: `UI=custom` | `Security=s1` | `Infra=local-installer` | **Brain**: `$HOME/.zapp-brain/05-Apps-Knowledge/zofit/`  
 > **Kiến trúc Bộ nhớ 3 Tầng**: Tầng 0 [`AGENTS.md`](AGENTS.md) · Tầng 1 tệp này (`<= 32 KB / 320 dòng`) · Tầng 2 [`docs/LESSONS_LEARNED.md`](docs/LESSONS_LEARNED.md), [`docs/project_memory_full.md`](docs/project_memory_full.md), [`docs/PROJECT_HANDOVER_AND_DEBUG_GUIDE.md`](docs/PROJECT_HANDOVER_AND_DEBUG_GUIDE.md).
 
@@ -25,16 +25,12 @@
 ## II. 🏛️ KIẾN TRÚC HIỆN TẠI
 
 - **Luồng nghiệp vụ chuẩn**: `AutoCAD (TCP 9877 MCP / Linkcad / Raw Dump)` → `QS_Spec` (`SPEC_*`) + `QS_Data` + `QS_RebarConfig` → `zOfit_QS_Pro.xlam` (18 module VBA Pure-ASCII + `customUI14.xml`) ↔ JSON File IPC (`%TEMP%\zofit_ipc\`, `InvariantCulture`) ↔ `zofit-engine.exe` (`.NET 8 WinForms`) → Sinh thuần công thức sống (`<Building>_Detail`, `TKT_<Building>`, `TH_Thep_ToanCT`, `Finishing_Detail`, `Civil_Detail`, Map-Link BOQ).
-- **Modules chính trong Engine (`engine/zOfit.Engine/`)**: `RcDetailGenerator`, `RebarBbsGenerator`, `BarShapeCatalog`, `FinishingEngine`, `InfraEngine`, `SyncEngine`, `CadTextParser`, `AutoCadMcpClient`, `Tcvn3Converter`, `CadBeamSectionParser`, `RebarEditorForm`, `RebarParamCalculator`, `StructuralDiagramRenderer`.
-- **Phân phối & Tri thức**: Bộ cài `dist/setup/zOfit_QS_Pro_Setup.exe` (`137.04 MB`, biên dịch qua `build/build_release.ps1`); đồ thị mã nguồn `graphify-out/` (`scripts/update_knowledge_graph.sh`); kho tri thức hệ sinh thái `$HOME/.zapp-brain/05-Apps-Knowledge/zofit/` (`scripts/sync_to_brain.sh`).
+- **Modules chính trong Engine & CAD Core (`engine/zOfit.Cad.Core/` + `engine/zOfit.Engine/`)**: `RcDetailGenerator`, `RebarBbsGenerator`, `BarShapeCatalog`, `FinishingEngine`, `InfraEngine`, `SyncEngine`, `CustomXmlTraceStore`, `CadTextParser`, `AutoCadMcpClient` (`9879 -> 9877`), `McpProtocolRouter` (`--mcp` & `zofit-mcp.exe`), `StructuralCheckKernel`, và `Structural/` Clean-Room Detailing Suite (`DraftingPrimitivesHelper`, `BeamDetailingEngine`, `SlabPlanRecognizer`, `SlabDetailingEngine`, `ColumnDetailingEngine`, `FoundationPileDetailingEngine`, `WallTankDetailingEngine`, `StairDetailingEngine`, `GeneralNotesEngine` 35 `SK_*`, `ShopCut1DEngine`, `FinishingInfraCadFeed`, `PlotToPdf`).
+- **Phân phối & Tri thức**: Bộ cài hợp nhất 1-Click `dist/setup/zOfit_QS_Pro_Setup.exe` (nhúng `.xlam` + `zofit-engine.exe` + `zofit-mcp.cmd` + `zOfit.CadHost.bundle.zip` cho AutoCAD `2021–2027+`, `build/build_release.ps1`); đồ thị `graphify-out/` (`scripts/update_knowledge_graph.sh`); kho `$HOME/.zapp-brain/05-Apps-Knowledge/zofit/` (`scripts/sync_to_brain.sh`).
 
 ---
 
 ## III. 🎯 5 BƯỚC PHÁT TRIỂN GẦN NHẤT (CHẾ ĐỘ CỬA SỔ TRƯỢT)
-
-### 🎯 BƯỚC 11: Wave 7 Foundation Stabilization `v3.3.0` (`CP-7` Passed, 2026-12-08)
-- Thiết lập `VERSION` (`3.3.0`) + `Directory.Build.props` đồng bộ vào `Engine`, `Installer`, `modVersion` VBA; xóa 100% đường dẫn cứng khỏi `build/*.ps1` và `install_addin.bat`.
-- Ban hành [`CONSTRAINTS.md`](CONSTRAINTS.md) + `build/verify_all.ps1`; gia cố `AutoCadMcpClient` (bỏ `catch {}` im lặng) + mở rộng xUnit lên 39 tests PASS; đồng bộ `docs/spec.md` & `docs/HUONG_DAN_QS_REBARCONFIG.md`.
 
 ### 🎯 BƯỚC 12: Wave 8 AutoCAD MCP Expansion `v3.4.0` (`CP-8` Passed, 2026-12-08)
 - Mở rộng `AutoCadMcpClient` đủ 5 RPC TCP `9877`, tách `CadTableGridExtractor` dùng chung + triển khai 4 module mới: `CadColumnScheduleParser`, `CadFootingScheduleParser`, `CadWallSlabParser`, `CadGeometryTakeoffService` (52/52 xUnit PASS).
@@ -52,6 +48,10 @@
 - Hoàn thành nghiên cứu Clean-Room ([`RESEARCH_ZOFIT_INDEPENDENT_MCP_V5.md`](docs/RESEARCH_ZOFIT_INDEPENDENT_MCP_V5.md)) + cài `craft-anything` & `rea`; xây dựng `zOfit.Cad.Core` (`net48;net8.0;net10.0`), `zOfit.CadHost.Acad` (`.bundle` AutoCAD 2021–2027+ cổng `9879`), `zOfit.McpServer` (`11` MCP tools, Reflection `get_api_docs`).
 - Nâng cấp `zOfit.Engine` (`--serve 9878`, smart port `9879 -> 9877`, `CustomXmlTraceStore`, `visual_audit_cad`, `tcvn_check`), `StructuralCheckKernel` (`D01..D41`, TCVN 5574:2018), đóng gói `dist/bundle/zOfit.CadHost.bundle` & `71/71` tests PASS.
 
+### 🎯 BƯỚC 16: `zOfit` Independent CAD + Excel MCP Platform `v5.0.0` GA (`M3–M6 Complete`, 2026-12-09)
+- Hoàn thiện Clean-Room Structural Detailing (`M3–M5`): `DraftingPrimitivesHelper`, `ShopCut1DEngine` (`11.7m/12m` + Coupler `D>=20`), `BeamDetailingEngine` (`SC01..SC10`), `SlabPlanRecognizer` + `SlabDetailingEngine` (`SL-01..SL-26`), `ColumnDetailingEngine` (`COL-01..08`), `FoundationPileDetailingEngine` (`51` scenarios `MD/DC/MB/CP`), `WallTankDetailingEngine` (`PVC WATERSTOP`), `StairDetailingEngine`, `GeneralNotesEngine` (`5` presets, `35` `SK_*`, `AuditStandards` `autoFix`), `FinishingInfraCadFeed`, `PlotToPdf` (`74` ActionRegistry actions).
+- Hoàn thiện Phân phối Hợp nhất (`M6`): `McpProtocolRouter` dùng chung (`zofit-engine --mcp` + `zofit-mcp.exe`, `8` kind `zofit_qs_audit`), `build_cad_bundle.ps1` xuất `.bundle.zip`, `zOfit_QS_Pro_Setup.exe` v5.0 cài 1-click cả `.xlam`, Engine, `zofit-mcp.cmd` & AutoCAD `.bundle`, đạt `81/81` xUnit + full E2E COM/Golden BHFLEX/UIAutomation PASS.
+
 | Giai đoạn trước | Phiên bản | Tóm tắt (chi tiết ở `docs/project_memory_full.md`) |
 | :--- | :---: | :--- |
 | **BƯỚC 1** (S01, 2026-11-19) | v1.0 | `QS_Settings`, 1.559 vật liệu, `TKT Pro` 5.000 dòng, 41 BMP, Light Mode, Coupler, Cắt 1D |
@@ -64,6 +64,7 @@
 | **BƯỚC 8** (S09, 2026-12-08) | v3.2 | Gắn nối an toàn vào `$HOME/.zapp-brain`, khởi tạo `LESSONS_LEARNED.md` & `sync_to_brain.sh` |
 | **BƯỚC 9** (S10, 2026-12-08) | v3.2 | Chuẩn hóa Bộ nhớ 3 Tầng (`PROJECT_MEMORY.md`, `check_memory_health.py`) & Graphify AST |
 | **BƯỚC 10** (S11, 2026-12-08) | v3.2 | Kiểm toán nền tảng & ban hành `SPEC_V3_3_TO_V4_ROADMAP.md` + `plan_v3_3_to_v4.md` |
+| **BƯỚC 11** (S12, 2026-12-08) | v3.3.0 | Wave 7 SSOT `VERSION`, `CONSTRAINTS.md`, `verify_all.ps1`, xóa đường dẫn cứng (39/39 PASS) |
 
 ---
 
@@ -86,7 +87,7 @@
 
 ## V. 🚀 LỘ TRÌNH & CỔNG CHẤT LƯỢNG TIẾP THEO
 
-- **Trạng thái hiện tại**: **Nền tảng Độc lập `v4.1.0` (`v5.0 M1–M2`) ĐÃ HOÀN THÀNH** (`zOfit.CadHost.bundle` AutoCAD `2021–2027+` cổng `9879`, `zOfit.McpServer` 11 MCP tools, `StructuralCheckKernel`, `CustomXmlTraceStore`, `71/71` tests PASS). Sẵn sàng mở tiếp **M3–M6** (vẽ chi tiết Beam/Slab/Foundation/Stair/Notes & đóng gói hợp nhất).
+- **Trạng thái hiện tại**: **Nền tảng Độc lập `v5.0.0` GA (`M1–M6`) ĐÃ HOÀN TẤT 100%** (xem [`tasks/plan_v5_independent_mcp.md`](tasks/plan_v5_independent_mcp.md)): `zOfit.CadHost.bundle` AutoCAD `2021–2027+` cổng `9879`, `zofit-engine.exe --mcp` & `zofit-mcp.exe` (`11` MCP tools, `74` ActionRegistry actions, 0% doc-drift), trọn bộ Structural Detailing (`Beam/Slab/Column/Foundation/Wall/Stair/GeneralNotes/ShopCut1D/FinishingInfra/PlotToPdf`) & 1-Click Installer hợp nhất, `81/81` xUnit PASS.
 - **Cổng kiểm tra bắt buộc cuối mỗi phiên**: `dotnet test engine/zOfit.Engine.Tests/zOfit.Engine.Tests.csproj` → `python scripts/check_memory_health.py` → refresh Graphify (`scripts/update_knowledge_graph.sh --incremental`) → `scripts/sync_to_brain.sh` → `git commit & push`.
 
 ---

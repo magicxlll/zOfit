@@ -863,6 +863,32 @@ public sealed class AutoCadHostAdapter : ICadHostAdapter
         return true;
     }
 
+    public PlotToPdfResult PlotToPdf(PlotToPdfInput input)
+    {
+        var (doc, _, _) = ActiveDoc();
+        string outDir = string.IsNullOrWhiteSpace(input.OutputFolder)
+            ? (Path.GetDirectoryName(doc.Name) ?? Path.GetTempPath())
+            : input.OutputFolder;
+        Directory.CreateDirectory(outDir);
+        string fileName = string.IsNullOrWhiteSpace(input.FileName) ? "HoSo_zOfit.pdf" : input.FileName;
+        if (!fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) fileName += ".pdf";
+        string fullOut = Path.Combine(outDir, fileName);
+
+        // Clean non-modal AutoCAD -PLOT command sequence (ModelSpace Extents -> PDF)
+        string printer = string.IsNullOrWhiteSpace(input.Printer) ? "DWG To PDF.pc3" : input.Printer;
+        string paper = string.IsNullOrWhiteSpace(input.PaperSize) ? "ISO_full_bleed_A1_(841.00_x_594.00_MM)" : input.PaperSize;
+        string ctb = string.IsNullOrWhiteSpace(input.StyleSheet) ? "monochrome.ctb" : input.StyleSheet;
+        string plotCmd = $"-PLOT\nY\nModel\n{printer}\n{paper}\nM\nL\nN\nE\nF\nC\nY\n{ctb}\nY\nA\n\"{fullOut}\"\nN\nY\n";
+        doc.SendStringToExecute(plotCmd, true, false, false);
+
+        return new PlotToPdfResult
+        {
+            Success = true,
+            OutputPath = fullOut,
+            Message = $"Dispatched AutoCAD PlotToPdf -> {fullOut}"
+        };
+    }
+
     private int TransformEntities(IReadOnlyList<string> handles, Matrix3d mat)
     {
         return WithWriteTx((_, db, _, tr, _) =>

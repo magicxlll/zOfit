@@ -65,9 +65,17 @@
 ## ADR-11: Code-First Self-Describing `ActionRegistry` (0% Doc-Drift)
 - **Bối cảnh:** Tài liệu viết tay rời rạc dễ lệch so với danh sách action chạy thực tế.
 - **Quyết định:** Mọi action CAD và QS/TCVN được đăng ký tập trung trong `ActionRegistry` kèm mô tả & schema rút gọn; lệnh `get_api_docs` (trên TCP) và `zofit_get_api_docs` (trên MCP) sinh trực tiếp từ `ActionRegistry`.
-- **Tệp tham chiếu:** `engine/zOfit.Cad.Core/ActionRegistry.cs`, `engine/zOfit.McpServer/McpProtocolRouter.cs`.
+- **Tệp tham chiếu:** `engine/zOfit.Cad.Core/ActionRegistry.cs`, `engine/zOfit.Engine/Mcp/McpProtocolRouter.cs`.
 
 ## ADR-12: Bi-Directional Trace (`DWG NOD ZOFIT_* ↔ OOXML CustomXMLParts`) & Port Priority `9879 → 9877`
 - **Bối cảnh:** Cần giữ khả năng chạy song song với plugin hiện hữu ở cổng `9877` trong giai đoạn chuyển tiếp, đồng thời liên kết bền vững giữa đối tượng CAD và dòng Excel sống.
 - **Quyết định:** `zOfit.CadHost` mặc định lắng nghe loopback `127.0.0.1:9879` (có thể đổi sang `9877` qua `ZOFITMCP_PORT` / `ZOFIT_CAD_PORT`); `AutoCadMcpClient` tự dò `9879` trước rồi fallback về `9877`. DWG lưu trạng thái trong `NamedObjectsDictionary/ZOFIT_NOD_ROOT`, còn Excel `.xlsx/.xlsm` lưu liên kết `ElementId ↔ CadHandle` vô hình qua OOXML `CustomXMLParts`.
 - **Tệp tham chiếu:** `engine/zOfit.Engine/Parsers/AutoCadMcpClient.cs`, `engine/zOfit.Engine/Sync/CustomXmlTraceStore.cs`, `engine/zOfit.CadHost.Acad/AutoCadHostAdapter.cs`.
+
+## ADR-13: Clean-Room Structural Detailing Suite (M3–M5) & Unified Single-Installer Distribution (M6)
+- **Bối cảnh:** Để hoạt động độc lập 100% không phụ thuộc bất kỳ add-on bên thứ 3 nào trong AutoCAD, `zOfit` vừa phải tự thực hiện đầy đủ các bài toán triển khai thép kết cấu, bóc tách CAD hoàn thiện/hạ tầng, in PDF và tối ưu cắt thép 1D, vừa phải cài đặt gọn chỉ bằng 1 file `.exe` duy nhất cho cả người dùng Excel, AutoCAD lẫn AI Agent MCP.
+- **Quyết định:**
+  1. Toàn bộ 11 engine triển khai kết cấu & bóc tách CAD (`DraftingPrimitivesHelper`, `ShopCut1DEngine`, `BeamDetailingEngine`, `SlabPlanRecognizer`, `SlabDetailingEngine`, `ColumnDetailingEngine`, `FoundationPileDetailingEngine`, `WallTankDetailingEngine`, `StairDetailingEngine`, `GeneralNotesEngine`, `FinishingInfraCadFeed`) viết thuần C# trong `zOfit.Cad.Core/Structural/` chạy qua interface `ICadHostAdapter` (multi-target `net48;net8.0;net10.0`), lưu vết trong DWG `NOD` (`BEAM_`, `SLAB_`, `COL_`, `FTG_`, `WALL_`, `STAIR_`, `GNOTE_`) để hỗ trợ vẽ lại tại chỗ (in-place redraw).
+  2. Hợp nhất router MCP về `ZOfit.Engine.Mcp.McpProtocolRouter` dùng chung cho `zofit-engine.exe --mcp`, `zofit-mcp.exe` và sinh shim `zofit-mcp.cmd`.
+  3. Đóng gói `zOfit.CadHost.bundle.zip` nhúng trực tiếp làm EmbeddedResource trong `zOfit_QS_Pro_Setup.exe`, tự động giải nén vào `%APPDATA%\Autodesk\ApplicationPlugins\zOfit.CadHost.bundle` kèm xử lý an toàn trường hợp AutoCAD đang khóa DLL.
+- **Tệp tham chiếu:** `engine/zOfit.Cad.Core/Structural/`, `engine/zOfit.Engine/Mcp/McpProtocolRouter.cs`, `build/build_cad_bundle.ps1`, `installer/zOfit.Installer/InstallService.cs`.

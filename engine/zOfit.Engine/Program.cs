@@ -10,6 +10,7 @@ using System.Windows.Forms;
 using ZOfit.Cad.Core;
 using ZOfit.Engine.Distribution;
 using ZOfit.Engine.Generators;
+using ZOfit.Engine.Mcp;
 using ZOfit.Engine.Models;
 using ZOfit.Engine.Parsers;
 using ZOfit.Engine.Sync;
@@ -47,6 +48,7 @@ public static class Program
         string? inPath = null;
         string? outPath = null;
         bool serveMode = false;
+        bool mcpMode = false;
         int servePort = 9878;
 
         for (int i = 0; i < args.Length; i++)
@@ -55,6 +57,9 @@ public static class Program
             {
                 case "--serve":
                     serveMode = true;
+                    break;
+                case "--mcp":
+                    mcpMode = true;
                     break;
                 case "--port" when i + 1 < args.Length && int.TryParse(args[i + 1], out int sp):
                     servePort = sp;
@@ -72,6 +77,11 @@ public static class Program
             }
         }
 
+        if (mcpMode)
+        {
+            return McpProtocolRouter.RunStdioLoopAsync().GetAwaiter().GetResult();
+        }
+
         if (serveMode)
         {
             RunServeDaemon(servePort);
@@ -80,7 +90,7 @@ public static class Program
 
         if (string.IsNullOrWhiteSpace(cmd))
         {
-            Console.Error.WriteLine("Usage: zofit-engine --cmd <op> --in <req.json> --out <res.json>  OR  --serve [--port 9878]");
+            Console.Error.WriteLine("Usage: zofit-engine --cmd <op> --in <req.json> --out <res.json>  OR  --serve [--port 9878]  OR  --mcp");
             return 2;
         }
 

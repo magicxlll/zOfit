@@ -393,4 +393,16 @@ public sealed class InMemoryMockCadHost : ICadHostAdapter
         SentCommands.Add(command);
         return true;
     }
+
+    public PlotToPdfResult PlotToPdf(PlotToPdfInput input)
+    {
+        string dir = string.IsNullOrWhiteSpace(input.OutputFolder) ? Path.GetTempPath() : input.OutputFolder;
+        string file = string.IsNullOrWhiteSpace(input.FileName) ? "HoSo_zOfit.pdf" : input.FileName;
+        return new PlotToPdfResult
+        {
+            Success = true,
+            OutputPath = Path.Combine(dir, file),
+            Message = $"Mock plotted {file} via {input.Printer} ({input.StyleSheet})"
+        };
+    }
 }

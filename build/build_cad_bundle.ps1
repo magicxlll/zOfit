@@ -11,7 +11,7 @@ Write-Host "============================================================="
 Write-Host " zOfit.CadHost.bundle Builder v$AppVersion (AutoCAD 2021-2027+)"
 Write-Host "============================================================="
 
-dotnet build $Proj -c Release
+dotnet build $Proj -c Release -m:1 --disable-build-servers
 if ($LASTEXITCODE -ne 0) { throw "dotnet build zOfit.CadHost.Acad failed!" }
 
 if (Test-Path $BundleDir) { Remove-Item $BundleDir -Recurse -Force }
@@ -85,4 +85,14 @@ $pkgPath = Join-Path $BundleDir "PackageContents.xml"
 
 # Validate XML cleanly
 [xml]$parsed = Get-Content $pkgPath -Raw -Encoding UTF8
-Write-Host "[BUNDLE][OK] Built $BundleDir (3 targets: net48 + net8.0 + net10.0, 0 Autodesk DLL leaks)."
+
+# Package deterministic zip for offline 1-click installer embedding
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$BundleZip = Join-Path $Root "dist\bundle\zOfit.CadHost.bundle.zip"
+if (Test-Path $BundleZip) { Remove-Item $BundleZip -Force }
+[System.IO.Compression.ZipFile]::CreateFromDirectory(
+    $BundleDir,
+    $BundleZip,
+    [System.IO.Compression.CompressionLevel]::Optimal,
+    $false)
+Write-Host "[BUNDLE][OK] Built $BundleDir & $BundleZip (3 targets: net48 + net8.0 + net10.0, 0 Autodesk DLL leaks)."

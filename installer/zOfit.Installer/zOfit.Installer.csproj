@@ -21,6 +21,9 @@
     <EmbeddedResource Include="..\..\dist\engine\zofit-engine.exe">
       <LogicalName>ZOfit.Installer.Payload.zofit-engine.exe</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\..\dist\bundle\zOfit.CadHost.bundle.zip">
+      <LogicalName>ZOfit.Installer.Payload.zOfit.CadHost.bundle.zip</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

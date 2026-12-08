@@ -20,7 +20,9 @@
 | **Wave 4 (v3.0)** | Phase 4 — Transparent Parametric BBS `QS_RebarConfig` v3.0 (3-Zone 39-Col, Block Subtotals, 1-to-1 TKT Map `W4-T01..04`) | 4 | 4 | 100% | ✅ Hoàn tất & Verify |
 | **Wave 5 (v3.1)** | Phase 5 — Visual Structural Diagram Rebar Editor (`RebarEditorForm` WinForms + GDI+ Blueprint, Right-Click `QS_Data`, Docs `W5-T01..03`) | 3 | 3 | 100% | ✅ Hoàn tất & Verify |
 | **Wave 6 (v3.2)** | Phase 6 — AutoCAD MCP Live Integration, 3-Zone Beam Section Diagram & Git Cloud Sync Rules (`W6-T01..04`) | 4 | 4 | 100% | ✅ Hoàn tất & Verify |
-| **TỔNG CỘNG (v2.0..v3.2)** | **6 Waves · 10 Phases · 10 Checkpoints** | **36** | **36** | **100%** | 🎉 **RELEASE v3.2 READY** |
+| **Wave 7–10 (v3.3..v4.0)** | Foundation SSOT, MCP 5-RPC, Code Signing & Dual-Profile OTA / `ZAPP-ACT v2.0` (`CP-7..CP-10`) | 21 | 21 | 100% | ✅ Hoàn tất & Verify |
+| **Wave 11 (v4.1..v5.0 GA)** | Independent CAD Host `.bundle` (`2021–2027+`), Unified `--mcp`, Full Detailing (`M1–M6`) | 13 | 13 | 100% | ✅ **v5.0.0 GA PASS** |
+| **TỔNG CỘNG (v2.0..v5.0)** | **11 Waves · 70 Tasks Verified (`81/81` xUnit + Full COM)** | **70** | **70** | **100%** | 🎉 **RELEASE v5.0.0 GA READY** |
 
 ---
 
@@ -210,5 +212,5 @@
 
 - [x] `V5-M1` (`v4.1.0`): `zOfit.Cad.Core` + `zOfit.CadHost.Acad` Multi-Target `.bundle` (`AutoCAD 2021–2027+`, `net48/net8/net10`, TCP `9879`)
 - [x] `V5-M2` (`v4.1.0`): `zOfit.McpServer` (`11` Tools, Reflection `get_api_docs`) + `zOfit.Engine --serve 9878` + `CustomXMLParts` Trace + `StructuralCheckKernel`
-- [ ] `V5-M3..M6` (`v5.0`): Full Structural CAD Detailing (Beam/Slab/Foundation/Column/Wall/Stair/GeneralNotes/ShopCut1D) & Unified Setup Installer
+- [x] `V5-M3..M6` (`v5.0.0` GA): Full Structural CAD Detailing (`DraftingPrimitivesHelper`, `ShopCut1DEngine`, `BeamDetailingEngine`, `SlabPlanRecognizer`, `SlabDetailingEngine`, `ColumnDetailingEngine`, `FoundationPileDetailingEngine`, `WallTankDetailingEngine`, `StairDetailingEngine`, `GeneralNotesEngine` 35 `SK_*`, `FinishingInfraCadFeed`, `PlotToPdf` = `74` actions), hợp nhất `zofit-engine --mcp` & đóng gói `.bundle.zip` vào `zOfit_QS_Pro_Setup.exe` (`81/81` xUnit PASS)
 

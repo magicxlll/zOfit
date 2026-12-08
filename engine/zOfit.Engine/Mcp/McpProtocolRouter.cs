@@ -1,16 +1,18 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ZOfit.Cad.Core;
-using ZOfit.Engine.Models;
+using ZOfit.Cad.Core.Structural;
 using ZOfit.Engine.Parsers;
 using ZOfit.Engine.Sync;
 
-namespace ZOfit.McpServer;
+namespace ZOfit.Engine.Mcp;
 
 /// <summary>
 /// Compressed-surface Model Context Protocol (MCP) JSON-RPC 2.0 router unifying
-/// independent CAD Host TCP control (9879 -> 9877 fallback), headless TCVN 5574:2018
-/// structural checks, and zOfit Excel QS audit/sync tools.
+/// independent CAD Host TCP control (9879 -&gt; 9877 fallback), headless TCVN 5574:2018
+/// structural checks, and zOfit Excel QS audit/sync tools. Shared by both
+/// <c>zofit-engine --mcp</c> and <c>zofit-mcp</c>.
 /// </summary>
 public sealed class McpProtocolRouter
 {
@@ -34,6 +36,33 @@ public sealed class McpProtocolRouter
         return await client.SendRpcAsync(method, parameters).ConfigureAwait(false);
     }
 
+    public static async Task<int> RunStdioLoopAsync()
+    {
+        Console.InputEncoding = Encoding.UTF8;
+        Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
+        var router = new McpProtocolRouter();
+        string? line;
+        while ((line = await Console.In.ReadLineAsync().ConfigureAwait(false)) != null)
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            try
+            {
+                string? reply = await router.HandleLineAsync(line).ConfigureAwait(false);
+                if (!string.IsNullOrEmpty(reply))
+                {
+                    await Console.Out.WriteLineAsync(reply).ConfigureAwait(false);
+                    await Console.Out.FlushAsync().ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex)
+            {
+                await Console.Error.WriteLineAsync($"[zofit-mcp][ERR] {ex.Message}").ConfigureAwait(false);
+            }
+        }
+        return 0;
+    }
+
     public IReadOnlyList<object> GetToolDefinitions() => new object[]
     {
         ToolDef("zofit_cad_info", "Read active AutoCAD/ZWCAD drawing info (layers, blocks, units, entity count, extents).", "{}"),
@@ -44,12 +73,12 @@ public sealed class McpProtocolRouter
             """{"type":"object","required":["handles"],"properties":{"handles":{"type":"array","items":{"type":"string"}}}}"""),
         ToolDef("zofit_cad_takeoff", "Aggregate entity lengths, closed areas and block counts by layer.",
             """{"type":"object","properties":{"layer":{"type":"string"},"handles":{"type":"array","items":{"type":"string"}}}}"""),
-        ToolDef("zofit_qs_audit", "Run headless TCVN 5574:2018 check_beam / check_slab / check_column / check_foundation & generate D01..D41 rebar quantities.",
-            """{"type":"object","required":["kind"],"properties":{"kind":{"type":"string","enum":["beam","slab","column","foundation"]},"payload":{"type":"object"}}}"""),
+        ToolDef("zofit_qs_audit", "Run headless TCVN 5574:2018 / 5575:2024 checks (beam, slab, column, foundation, wall, stair, general_notes, shop_cut_1d) & generate D01..D41 rebar quantities.",
+            """{"type":"object","required":["kind"],"properties":{"kind":{"type":"string","enum":["beam","slab","column","foundation","wall","stair","general_notes","shop_cut_1d"]},"autoFix":{"type":"boolean"},"payload":{"type":"object"}}}"""),
         ToolDef("zofit_sync_cad_excel", "Highlight CAD handles for Visual QS Audit or build/parse OOXML CustomXMLParts ElementId<->CadHandle trace.",
             """{"type":"object","required":["mode"],"properties":{"mode":{"type":"string","enum":["highlight","serialize_trace"]},"handles":{"type":"array","items":{"type":"string"}},"colorIndex":{"type":"integer"},"zoomToFit":{"type":"boolean"},"workbookKey":{"type":"string"}}}"""),
         ToolDef("zofit_excel_info", "Query local zOfit Engine version, distribution profile and command capabilities.", "{}"),
-        ToolDef("zofit_execute_action", "Execute any registered CAD or StructuralKernel action (draw_*, layer, block, transform, nod_*, check_*).",
+        ToolDef("zofit_execute_action", "Execute any registered CAD or StructuralKernel action (detail_*, list_*, get_*, delete_*, draw_*, layer, block, transform, nod_*, check_*, generate_general_notes, optimize_shop_cut_1d, plot_to_pdf).",
             """{"type":"object","required":["action"],"properties":{"action":{"type":"string"},"parameters":{"type":"object"}}}"""),
         ToolDef("zofit_batch_execute", "Execute multiple CAD/QS actions in a single batched roundtrip.",
             """{"type":"object","required":["actions"],"properties":{"actions":{"type":"array","items":{"type":"object"}}}}"""),
@@ -81,7 +110,7 @@ public sealed class McpProtocolRouter
                 {
                     protocolVersion = "2024-11-05",
                     capabilities = new { tools = new { } },
-                    serverInfo = new { name = "zofit-mcp", version = ZOfit.Engine.Program.GetAppVersion() }
+                    serverInfo = new { name = "zofit-mcp", version = Program.GetAppVersion() }
                 },
                 "ping" => new { ok = true, server = "zofit-mcp" },
                 "tools/list" => new { tools = GetToolDefinitions() },
@@ -120,7 +149,7 @@ public sealed class McpProtocolRouter
             "zofit_batch_execute" => await _cadRpcInvoker("batch_execute", ToObj(args)).ConfigureAwait(false),
             "zofit_qs_audit" => ExecuteHeadlessAudit(args),
             "zofit_sync_cad_excel" => await ExecuteSyncOrHighlightAsync(args).ConfigureAwait(false),
-            "zofit_excel_info" => ZOfit.Engine.Program.Dispatch("ping", "{}"),
+            "zofit_excel_info" => Program.Dispatch("ping", "{}"),
             "zofit_get_api_docs" => BuildSelfDocs(),
             _ => throw new InvalidOperationException($"Unknown tool: {toolName}")
         };
@@ -143,6 +172,7 @@ public sealed class McpProtocolRouter
 
         string kind = (kProp.GetString() ?? "").Trim().ToLowerInvariant();
         string payloadJson = args.Value.TryGetProperty("payload", out var pProp) ? pProp.GetRawText() : "{}";
+        bool autoFix = args.Value.TryGetProperty("autoFix", out var afProp) && afProp.ValueKind == JsonValueKind.True;
 
         object res = kind switch
         {
@@ -150,6 +180,10 @@ public sealed class McpProtocolRouter
             "slab" => StructuralCheckKernel.CheckSlab(JsonSerializer.Deserialize<SlabCheckInput>(payloadJson, JsonOpts) ?? new SlabCheckInput()),
             "column" => StructuralCheckKernel.CheckColumn(JsonSerializer.Deserialize<ColumnCheckInput>(payloadJson, JsonOpts) ?? new ColumnCheckInput()),
             "foundation" => StructuralCheckKernel.CheckFoundation(JsonSerializer.Deserialize<FoundationCheckInput>(payloadJson, JsonOpts) ?? new FoundationCheckInput()),
+            "wall" => WallTankDetailingEngine.CheckWall(JsonSerializer.Deserialize<WallDetailInput>(payloadJson, JsonOpts) ?? new WallDetailInput()),
+            "stair" => StairDetailingEngine.CheckStair(JsonSerializer.Deserialize<StairDetailInput>(payloadJson, JsonOpts) ?? new StairDetailInput()),
+            "general_notes" => GeneralNotesEngine.AuditStandards(JsonSerializer.Deserialize<GeneralNotesInput>(payloadJson, JsonOpts) ?? new GeneralNotesInput(), autoFix),
+            "shop_cut_1d" => ShopCut1DEngine.Optimize(JsonSerializer.Deserialize<ShopCut1DInput>(payloadJson, JsonOpts) ?? new ShopCut1DInput()),
             _ => throw new InvalidOperationException($"Unsupported audit kind: {kind}")
         };
 

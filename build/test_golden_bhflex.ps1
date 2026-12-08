@@ -82,13 +82,22 @@ if ($null -eq $visibleExcel) {
 
     $instXlam = Join-Path $env:APPDATA "Microsoft\AddIns\zOfit_QS_Pro.xlam"
     $instEng = Join-Path $env:LOCALAPPDATA "zOfitQSPro\zofit-engine.exe"
+    $instMcpCmd = Join-Path $env:LOCALAPPDATA "zOfitQSPro\zofit-mcp.cmd"
+    $instBundleRoot = Join-Path $env:APPDATA "Autodesk\ApplicationPlugins\zOfit.CadHost.bundle"
+    $instBundlePkg = Join-Path $instBundleRoot "PackageContents.xml"
     $hSrcX = (Get-FileHash (Join-Path $Root "dist\zOfit_QS_Pro.xlam") -Algorithm SHA256).Hash
     $hDstX = (Get-FileHash $instXlam -Algorithm SHA256).Hash
     $hSrcE = (Get-FileHash (Join-Path $Root "dist\engine\zofit-engine.exe") -Algorithm SHA256).Hash
     $hDstE = (Get-FileHash $instEng -Algorithm SHA256).Hash
     if ($hSrcX -ne $hDstX) { throw "Installed .xlam SHA256 mismatch!" }
     if ($hSrcE -ne $hDstE) { throw "Installed zofit-engine.exe SHA256 mismatch!" }
-    Write-Host "        PASS: Setup.exe extracted exact byte-for-byte .xlam & zofit-engine.exe + registered Excel Add-in!"
+    if (-not (Test-Path $instMcpCmd)) { throw "Installed zofit-mcp.cmd missing at $instMcpCmd!" }
+    if (-not (Test-Path $instBundlePkg)) { throw "Installed AutoCAD PackageContents.xml missing at $instBundlePkg!" }
+    foreach ($folder in @("Win64_2021_2024", "Win64_2025_2026", "Win64_2027_Plus")) {
+        $dll = Join-Path $instBundleRoot "Contents\$folder\zOfit.CadHost.Acad.dll"
+        if (-not (Test-Path $dll)) { throw "Installed AutoCAD bundle DLL missing: $dll" }
+    }
+    Write-Host "        PASS: Setup.exe extracted exact .xlam, zofit-engine.exe, zofit-mcp.cmd & AutoCAD .bundle!"
 
     # 4. Launch real visible Excel and verify Ribbon tab
     Write-Host "  [4/4] UIAutomation verifying 'zOfit QS Pro' tab in real Excel..."

@@ -71,6 +71,20 @@ if ($LASTEXITCODE -ne 0) { throw "test_xlam.ps1 failed!" }
 powershell -ExecutionPolicy Bypass -File (Join-Path $Root "build\test_v2_e2e.ps1")
 if ($LASTEXITCODE -ne 0) { throw "test_v2_e2e.ps1 failed!" }
 
+Write-Host "`n[4.5/6] Building Multi-Target AutoCAD .bundle (net48/net8/net10) & zOfit.McpServer..."
+powershell -ExecutionPolicy Bypass -File (Join-Path $Root "build\build_cad_bundle.ps1")
+if ($LASTEXITCODE -ne 0) { throw "build_cad_bundle.ps1 failed!" }
+
+dotnet publish (Join-Path $Root "engine\zOfit.McpServer\zOfit.McpServer.csproj") `
+    -c Release -r win-x64 --self-contained true `
+    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:ZofitDistributionProfile=$DistributionProfile `
+    -o (Join-Path $Root "dist\mcp")
+if ($LASTEXITCODE -ne 0) { throw "dotnet publish mcp failed!" }
+
+$mcpExe = Join-Path $Root "dist\mcp\zofit-mcp.exe"
+Invoke-OptionalSigning -ArtifactPaths @($mcpExe)
+
 Write-Host "`n[5/6] Packaging 1-Click Installer zOfit_QS_Pro_Setup.exe..."
 dotnet publish (Join-Path $Root "installer\zOfit.Installer\zOfit.Installer.csproj") `
     -c Release -r win-x64 --self-contained true `
@@ -85,6 +99,8 @@ Invoke-OptionalSigning -ArtifactPaths @($setupExe)
 $setupHash = (Get-FileHash $setupExe -Algorithm SHA256).Hash.ToLowerInvariant()
 $engineHash = (Get-FileHash (Join-Path $Root "dist\engine\zofit-engine.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
 $xlamHash = (Get-FileHash (Join-Path $Root "dist\zOfit_QS_Pro.xlam") -Algorithm SHA256).Hash.ToLowerInvariant()
+$bundleZipHash = (Get-FileHash (Join-Path $Root "dist\bundle\zOfit.CadHost.bundle.zip") -Algorithm SHA256).Hash.ToLowerInvariant()
+$mcpHash = (Get-FileHash $mcpExe -Algorithm SHA256).Hash.ToLowerInvariant()
 $setupSig = Get-AuthenticodeSignature -FilePath $setupExe -ErrorAction SilentlyContinue
 $isSigned = ($null -ne $setupSig -and $null -ne $setupSig.SignerCertificate)
 
@@ -102,6 +118,8 @@ $manifestObj = [ordered]@{
     sha256 = $setupHash
     engineSha256 = $engineHash
     xlamSha256 = $xlamHash
+    bundleZipSha256 = $bundleZipHash
+    mcpSha256 = $mcpHash
 }
 $manifestPath = Join-Path $Root "dist\setup\release-manifest.json"
 [System.IO.File]::WriteAllText($manifestPath, ($manifestObj | ConvertTo-Json -Depth 4), [System.Text.Encoding]::UTF8)

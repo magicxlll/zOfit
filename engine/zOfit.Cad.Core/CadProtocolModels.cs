@@ -128,6 +128,22 @@ public sealed class CadNodRecord
     public string UpdatedAtUtc { get; set; } = string.Empty;
 }
 
+public sealed class PlotToPdfInput
+{
+    public string OutputFolder { get; set; } = string.Empty;
+    public string FileName { get; set; } = "HoSo_zOfit.pdf";
+    public string PaperSize { get; set; } = "ISO_full_bleed_A1_(841.00_x_594.00_MM)";
+    public string StyleSheet { get; set; } = "monochrome.ctb";
+    public string Printer { get; set; } = "DWG To PDF.pc3";
+}
+
+public sealed class PlotToPdfResult
+{
+    public bool Success { get; set; } = true;
+    public string OutputPath { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+}
+
 public sealed class CadApiActionDoc
 {
     public string Name { get; set; } = string.Empty;
