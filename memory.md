@@ -27,7 +27,7 @@
 
 ## 2. Trạng thái hiện tại (Snapshot)
 
-- **Cập nhật lần cuối**: `2026-11-21`
+- **Cập nhật lần cuối**: `2026-12-08`
 - **Phiên bản hiện có**: **v3.2.0 RELEASE COMPLETE (AutoCAD MCP Live Parser + 3-Zone Visual Beam Section Diagram + Git Backup & Rules Complete)**
   - **Kho mã nguồn Git**: `https://github.com/magicxlll/zOfit.git` (Nhánh `main` - tự động sao lưu & đồng bộ đa máy).
   - **1-Click Installer**: `dist/setup/zOfit_QS_Pro_Setup.exe` (`137.04 MB` / `143,694,535 bytes`, .NET 8 WinForms single-file compressed, nhúng sẵn `.xlam` + `zofit-engine.exe`, hỗ trợ cài mới / nâng cấp / gỡ cài đặt + `--silent`). *Lưu ý: File setup > 100MB được loại trừ khỏi Git theo `.gitignore` để tuân thủ hạn mức của GitHub; khi clone về máy mới có thể biên dịch lại bằng `build/build_release.ps1`.*
@@ -39,8 +39,10 @@
   - Hình dạng thép & đai: T1/B1 nhận diện D07 (U móc 35D), tăng cường gối D06 (L neo 35D), đai ngoài D39, đai trong C-tie D24 (4 nhánh đứng + 2 nhánh ngang), thép giá D01, thép bên D01.
   - `build/test_xlam.ps1` + `build/test_v2_e2e.ps1`: **PASS 100%** (0 lỗi công thức trên 16 sheets xuất sạch).
 - **Quy tắc phiên làm việc**:
-  - Khi bắt đầu phiên trên bất kỳ máy nào: Tự động chạy `git pull origin main` (hoặc `clone` nếu máy mới) trước khi đọc `memory.md` và code.
-  - Sau mỗi phiên debug/sửa lỗi: Tự động chạy unit test, cập nhật `memory.md`, commit và push lên `https://github.com/magicxlll/zOfit.git`.
+  - Khi bắt đầu phiên trên bất kỳ máy nào: Tự động chạy `git pull origin main` (hoặc `clone` nếu máy mới) trước khi đọc `memory.md` và code; tra cứu chuẩn chung qua `zapp-brain query "<từ khóa>" --budget 1500` khi cần.
+  - Sau mỗi phiên debug/sửa lỗi: Tự động chạy unit test, cập nhật `memory.md` + `docs/LESSONS_LEARNED.md` + `docs/ARCHITECTURE_DECISIONS.md`, đồng bộ về `$HOME/.zapp-brain/05-Apps-Knowledge/zofit/` qua `scripts/sync_to_brain.sh`, commit và push lên `https://github.com/magicxlll/zOfit.git`.
+- **Kết nối `zapp-brain` (Ecosystem Knowledge Vault)**:
+  - Đã gắn nối an toàn (non-destructive attach) vào `$HOME/.zapp-brain/05-Apps-Knowledge/zofit/` (`zofit-PROFILE.md`, `zofit-LESSONS.md`, `zofit-CASES.md`) với `scripts/sync_to_brain.sh`, giữ nguyên toàn bộ mã nguồn, Git hooks và pipeline build hiện có.
 - **Lưu ý môi trường**:
   - Máy người dùng có Excel với `DecimalSeparator = ,` / `ThousandsSeparator = .` → đã xử lý chuẩn hóa bằng `CultureInfo.InvariantCulture` (C#) và `Replace(..., ",", ".")` (VBA).
 
@@ -51,6 +53,9 @@
 ### Tài liệu điều hành dự án
 - `memory.md` — Bộ nhớ liên phiên (file này)
 - `docs/spec.md` — Đặc tả kỹ thuật & nghiệp vụ đầy đủ cho Wave 1 (v2.0) & Wave 2 (v2.1)
+- `docs/LESSONS_LEARNED.md` — Danh sách bài học & RCA thu hoạch sang `zapp-brain`
+- `docs/ARCHITECTURE_DECISIONS.md` — Các ADR & Reference Case kiến trúc thu hoạch sang `zapp-brain`
+- `scripts/sync_to_brain.sh` — Script đồng bộ tri thức `zOfit` về `$HOME/.zapp-brain/05-Apps-Knowledge/zofit/`
 - `tasks/plan.md` — Kiến trúc, đồ thị phụ thuộc, kế hoạch 2 đợt & quản trị rủi ro
 - `tasks/todo.md` — Bảng tracking tiến độ 21/21 task
 
@@ -103,3 +108,4 @@
 | **S06** | 2026-11-20 | Xây dựng **Bảng Vẽ & Nhập Thép Trực Quan (`RebarEditorForm` + `StructuralDiagramRenderer` + `RebarParamCalculator`)** trong `zOfit.Engine` (v3.1) + Tài liệu [HUONG_DAN_QS_REBARCONFIG.md](docs/HUONG_DAN_QS_REBARCONFIG.md): (1) Chuột phải bất kỳ cấu kiện nào trên `QS_Data` hoặc `QS_RebarConfig` (hoặc nút Ribbon `Nhập Thép (Hình vẽ)`) → mở Form đồ họa vẽ mặt bằng/mặt cắt cấu kiện kèm ghi chú thanh thép, tô sáng thanh đang chọn, nút thêm nhanh tiếng Việt theo vị trí, bảng chỉnh sửa không giới hạn & nạp lại chỉnh tiếp bất kỳ lúc nào; (2) Giải quyết bẫy `STARTUPINFO.wShowWindow = SW_HIDE` bằng `ShowWindow(Handle, 5 /*SW_SHOW*/)` trên `RebarEditorForm.Load` + giữ `<OutputType>Exe</OutputType>` đồng bộ CLI. | `dotnet test` **19/19 PASS**, UIAutomation `-WindowStyle Hidden` xác nhận Form `1240x770` + `test_xlam` + `test_v2_e2e` + `test_golden_bhflex` + `Setup.exe` (`137.02 MB`) PASS 100% |
 | **S07** | 2026-11-21 | Triển khai tính năng **Quét Dầm AutoCAD MCP (3 bước)**: (1) Nâng cấp `StructuralDiagramRenderer` vẽ mặt cắt 3 vùng Gối Trái - Giữa Nhịp - Gối Phải kèm trắc diện dầm, chỉ số hàm lượng thép $\mu$, thể tích BT, diện tích ván khuôn, khối lượng thép sống; (2) Xây dựng `AutoCadMcpClient` (kết nối trực tiếp TCP 9877), bộ chuyển đổi TCVN3 sang Unicode `Tcvn3Converter`, parser bảng dầm `CadBeamSectionParser`, lệnh CLI `parse_beam_section` & `scan_cad_beam`; (3) Tích hợp Ribbon button `btnScanCadBeam`, `modRibbon.bas`, `modCadParser.ScanCadBeamSectionToSheet`, `modRebarConfig.AppendOrUpdateRebarBlock` ghi dữ liệu thuần công thức Excel vào `QS_Data` & `QS_RebarConfig`. Test live với AutoCAD trích xuất 6 dầm thành công. | `dotnet test` **21/21 PASS**, AutoCAD MCP Live scan 6 dầm (`1MBX1`, `1MBX9`,...), `test_xlam` + `test_v2_e2e` PASS 100% (0 lỗi), `Setup.exe` (`137.04 MB`) |
 | **S08** | 2026-11-21 | Hoàn thiện nhận diện dầm đa lớp & đai phức hợp + Sao lưu Git & Thiết lập Rules đa máy: (1) Nâng cấp `CadBeamSectionParser.cs` chuẩn hóa hình dạng thép: T1/B1 dáng D07 (U móc 35D), tăng cường gối dáng D06 (L neo 35D), đai ngoài D39, đai lồng trong C-tie D24 (4 nhánh đứng + 2 nhánh ngang B,C,D), thép giá D01, thép bên D01; (2) Thu nhỏ ngưỡng phân nhóm dòng từ 250 xuống 50 đơn vị để tách biệt rõ hàng Thép Trên và Thép Dưới; (3) Loại bỏ fallback tự quét khi chưa chọn đối tượng CAD; (4) Nâng cấp đồ họa mặt cắt dầm trực quan (`StructuralDiagramRenderer.cs`) thể hiện 2 lớp thép gối và hệ đai đa nhánh; (5) Làm rõ cơ chế nhận diện CAD: 100% C# .NET 8 local offline, 0% AI / GPU / Cloud; (6) Khởi tạo Git repo, cấu hình `.gitignore` loại trừ file nặng >100MB, backup toàn bộ lên `https://github.com/magicxlll/zOfit.git`, tạo rules (`GEMINI.md`, `AGENTS.md`, `.agents/rules/git_sync_rules.md`) tự động pull khi mở phiên và push sau mỗi lần debug. | `dotnet test` **22/22 PASS**, `build_release.ps1` PASS 100%, Git push `main` thành công lên GitHub |
+| **S09** | 2026-12-08 | Kết nối an toàn `zOfit` vào hệ sinh thái `zapp-brain` (`$HOME/.zapp-brain`) theo chế độ gắn nối (không chạy `zapp-init`): (1) Cài đặt `graphifyy` + đồng bộ `$HOME/.zapp-brain`, vá tương thích Windows (`msvcrt`/UTF-8/shims) cho CLI `zapp-brain` và đăng ký túi tri thức `05-Apps-Knowledge/zofit/`; (2) Khởi tạo `docs/LESSONS_LEARNED.md` (8 bài học từ Mục 5) & `docs/ARCHITECTURE_DECISIONS.md` (5 ADR + Case AutoCAD MCP v3.2.0); (3) Cập nhật `AGENTS.md`, `GEMINI.md` và `.agents/rules/git_sync_rules.md` tích hợp `zapp-brain query --budget 1500` và quy trình học ngược `--promote-global`; (4) Tạo `scripts/sync_to_brain.sh` & `.gitattributes` bảo toàn Git hooks/build hiện tại, harvest thành công sang `zapp-brain`. | `dotnet test` **22/22 PASS**, `validate_brain.py` PASS, `scripts/sync_to_brain.sh` harvest + idempotency PASS |

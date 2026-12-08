@@ -151,3 +151,10 @@
 
 ### 🚦 Checkpoint `CP-6.1` — ✅ RELEASE v3.2 COMPLETE (36/36 Tasks)
 
+---
+
+# Ecosystem Integration (`zapp-brain` Non-Destructive Attach)
+
+### - [x] `ECO-01`: Kết nối an toàn `zOfit` vào `$HOME/.zapp-brain` (`05-Apps-Knowledge/zofit/`, `AGENTS.md`, `GEMINI.md`, `.agents/rules/git_sync_rules.md`, `docs/LESSONS_LEARNED.md`, `docs/ARCHITECTURE_DECISIONS.md`, `scripts/sync_to_brain.sh`)
+- **Verify**: `dotnet test` 22/22 PASS, `validate_brain.py` PASS, `scripts/sync_to_brain.sh` harvest & idempotency PASS, Git hooks & build pipeline nguyên vẹn.
+
