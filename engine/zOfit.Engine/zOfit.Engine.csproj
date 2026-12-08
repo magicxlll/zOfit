@@ -14,4 +14,8 @@
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\zOfit.Cad.Core\zOfit.Cad.Core.csproj" />
+  </ItemGroup>
+
 </Project>

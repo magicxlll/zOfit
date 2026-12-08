@@ -203,3 +203,12 @@
 - [x] `W10-T03`: `ZappActivationClient` (Windows CNG/DPAPI `ECDSA P-256`, chuẩn hóa `DerToP1363` 64-byte, Offline Lease / Voucher)
 - [x] `W10-T04`: Kiểm chứng Dual-Profile (`OfflineOnly` + `CommercialOptIn`) & Checkpoint `CP-10` (`v4.0.0`)
 
+---
+
+# Lộ trình Độc lập CAD & Unified MCP (`v4.1.0` → `v5.0`)
+> **Đặc tả:** [RESEARCH_ZOFIT_INDEPENDENT_MCP_V5.md](../docs/RESEARCH_ZOFIT_INDEPENDENT_MCP_V5.md) · **Kế hoạch:** [plan_v5_independent_mcp.md](plan_v5_independent_mcp.md)
+
+- [x] `V5-M1` (`v4.1.0`): `zOfit.Cad.Core` + `zOfit.CadHost.Acad` Multi-Target `.bundle` (`AutoCAD 2021–2027+`, `net48/net8/net10`, TCP `9879`)
+- [x] `V5-M2` (`v4.1.0`): `zOfit.McpServer` (`11` Tools, Reflection `get_api_docs`) + `zOfit.Engine --serve 9878` + `CustomXMLParts` Trace + `StructuralCheckKernel`
+- [ ] `V5-M3..M6` (`v5.0`): Full Structural CAD Detailing (Beam/Slab/Foundation/Column/Wall/Stair/GeneralNotes/ShopCut1D) & Unified Setup Installer
+

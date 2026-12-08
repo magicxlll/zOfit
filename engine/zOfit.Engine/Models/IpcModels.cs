@@ -478,7 +478,7 @@ public sealed class ScanCadBeamRequest
 {
     public long ParentHwnd { get; set; }
     public string Host { get; set; } = "127.0.0.1";
-    public int Port { get; set; } = 9877;
+    public int Port { get; set; } = 0; // 0 = auto-resolve 9879 (zOfit CadHost) -> 9877 (legacy)
     public string Building { get; set; } = "MAIN";
     public string Floor { get; set; } = "TANG1";
     public double DefaultLengthM { get; set; } = 6.0;
@@ -562,7 +562,7 @@ public sealed class CadScheduleParseResponse
 public sealed class ScanCadScheduleRequest
 {
     public string Host { get; set; } = "127.0.0.1";
-    public int Port { get; set; } = 9877;
+    public int Port { get; set; } = 0; // 0 = auto-resolve 9879 -> 9877
     public string Building { get; set; } = "MAIN";
     public string Floor { get; set; } = "TANG1";
     public double DefaultHeightM { get; set; } = 3.6;
@@ -609,8 +609,17 @@ public sealed class CadGeometryTakeoffResponse
 public sealed class ScanCadTakeoffRequest
 {
     public string Host { get; set; } = "127.0.0.1";
-    public int Port { get; set; } = 9877;
+    public int Port { get; set; } = 0; // 0 = auto-resolve 9879 -> 9877
     public double UnitScaleToM { get; set; } = 0;
+}
+
+public sealed class VisualAuditCadRequest
+{
+    public string Host { get; set; } = "127.0.0.1";
+    public int Port { get; set; } = 0;
+    public List<string> Handles { get; set; } = new();
+    public int ColorIndex { get; set; } = 3;
+    public bool ZoomToFit { get; set; } = true;
 }
 
 public sealed class ScanCadTakeoffResponse

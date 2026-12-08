@@ -11,6 +11,8 @@
 dist/engine/
 dist/setup/
 dist/ota/
+dist/bundle/
+dist/mcp/
 dist/*.xlsx
 dist/*.json
 dist/_test*

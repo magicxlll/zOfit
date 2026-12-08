@@ -6,27 +6,59 @@ using ZOfit.Engine.Models;
 namespace ZOfit.Engine.Parsers;
 
 /// <summary>
-/// Direct TCP client to communicate with AutoCAD MCP Bridge on port 9877 (127.0.0.1)
+/// Direct TCP client to communicate with zOfit Independent CAD Host (port 9879)
+/// with automatic fallback to legacy bridge port 9877 on 127.0.0.1.
 /// </summary>
 public sealed class AutoCadMcpClient
 {
+    public const int PrimaryIndependentPort = 9879;
+    public const int LegacyBridgePort = 9877;
+
     private readonly string _host;
     private readonly int _port;
     private readonly int _timeoutMs;
 
-    public AutoCadMcpClient(string host = "127.0.0.1", int port = 9877, int timeoutMs = 8000)
+    public AutoCadMcpClient(string host = "127.0.0.1", int port = 0, int timeoutMs = 8000)
     {
         _host = host;
         _port = port;
         _timeoutMs = timeoutMs;
     }
 
+    public async Task<int> ResolvePortAsync(CancellationToken ct = default)
+    {
+        if (_port > 0) return _port;
+
+        string? envPort = Environment.GetEnvironmentVariable("ZOFIT_CAD_PORT");
+        if (int.TryParse(envPort, out int custom) && custom > 0 && custom < 65536)
+            return custom;
+
+        foreach (int candidate in new[] { PrimaryIndependentPort, LegacyBridgePort })
+        {
+            try
+            {
+                using var probe = new TcpClient();
+                using var probeCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                probeCts.CancelAfter(250);
+                await probe.ConnectAsync(_host, candidate, probeCts.Token);
+                return candidate;
+            }
+            catch
+            {
+                // Try next port
+            }
+        }
+
+        return PrimaryIndependentPort;
+    }
+
     public async Task<string> SendRpcAsync(string method, object? parameters = null)
     {
         using var client = new TcpClient();
         using var cts = new CancellationTokenSource(_timeoutMs);
+        int targetPort = await ResolvePortAsync(cts.Token);
 
-        await client.ConnectAsync(_host, _port, cts.Token);
+        await client.ConnectAsync(_host, targetPort, cts.Token);
         using var stream = client.GetStream();
         stream.ReadTimeout = _timeoutMs;
         stream.WriteTimeout = _timeoutMs;
@@ -123,6 +155,22 @@ public sealed class AutoCadMcpClient
         return ParseTakeoffSummary(raw);
     }
 
+    public async Task<string> ExecuteActionAsync(string action, object? parameters = null)
+    {
+        return await SendRpcAsync("execute_action", new { action, parameters = parameters ?? new { } });
+    }
+
+    public async Task<string> BatchExecuteAsync(IEnumerable<object> actions)
+    {
+        return await SendRpcAsync("batch_execute", new { actions });
+    }
+
+    public async Task<string> HighlightEntitiesAsync(IEnumerable<string> handles, int colorIndex = 3, bool zoomToFit = true)
+    {
+        var list = handles.Where(h => !string.IsNullOrWhiteSpace(h)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return await ExecuteActionAsync("highlight_entities", new { handles = list, colorIndex, zoomToFit });
+    }
+
     public static CadDrawingInfoDto ParseDrawingInfo(string rawResultJson)
     {
         var info = new CadDrawingInfoDto();
@@ -133,9 +181,12 @@ public sealed class AutoCadMcpClient
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object) return info;
             if (root.TryGetProperty("fileName", out var fn)) info.FileName = fn.GetString() ?? "";
+            if (root.TryGetProperty("drawingName", out var dn) && string.IsNullOrEmpty(info.FileName)) info.FileName = dn.GetString() ?? "";
             if (root.TryGetProperty("name", out var nm) && string.IsNullOrEmpty(info.FileName)) info.FileName = nm.GetString() ?? "";
             if (root.TryGetProperty("fullPath", out var fp)) info.FullPath = fp.GetString() ?? "";
+            if (root.TryGetProperty("drawingPath", out var dp) && string.IsNullOrEmpty(info.FullPath)) info.FullPath = dp.GetString() ?? "";
             if (root.TryGetProperty("entityCount", out var ec) && ec.TryGetInt32(out int cnt)) info.EntityCount = cnt;
+            if (root.TryGetProperty("modelEntityCount", out var mec) && mec.TryGetInt32(out int mcnt)) info.EntityCount = mcnt;
             if (root.TryGetProperty("layers", out var ly) && ly.ValueKind == JsonValueKind.Array)
             {
                 foreach (var el in ly.EnumerateArray())
@@ -209,15 +260,20 @@ public sealed class AutoCadMcpClient
             using var doc = JsonDocument.Parse(rawResultJson);
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object) return summary;
-            if (root.TryGetProperty("layers", out var lyProp) && lyProp.ValueKind == JsonValueKind.Array)
+            JsonElement? lyProp = null;
+            if (root.TryGetProperty("byLayer", out var byLy) && byLy.ValueKind == JsonValueKind.Array) lyProp = byLy;
+            else if (root.TryGetProperty("layers", out var lyAlt) && lyAlt.ValueKind == JsonValueKind.Array) lyProp = lyAlt;
+
+            if (lyProp.HasValue)
             {
-                foreach (var el in lyProp.EnumerateArray())
+                foreach (var el in lyProp.Value.EnumerateArray())
                 {
                     var row = new CadTakeoffLayerSummaryDto();
                     if (el.TryGetProperty("layer", out var l)) row.Layer = l.GetString() ?? "";
                     if (el.TryGetProperty("entityCount", out var ec) && ec.TryGetInt32(out int cnt)) row.EntityCount = cnt;
                     if (el.TryGetProperty("totalLength", out var tl) && tl.TryGetDouble(out double lv)) row.TotalLength = lv;
-                    if (el.TryGetProperty("totalArea", out var ta) && ta.TryGetDouble(out double av)) row.TotalArea = av;
+                    if (el.TryGetProperty("totalClosedArea", out var tca) && tca.TryGetDouble(out double cav)) row.TotalArea = cav;
+                    else if (el.TryGetProperty("totalArea", out var ta) && ta.TryGetDouble(out double av)) row.TotalArea = av;
                     if (el.TryGetProperty("blockCounts", out var bc) && bc.ValueKind == JsonValueKind.Object)
                     {
                         foreach (var p in bc.EnumerateObject())
@@ -271,6 +327,7 @@ public sealed class AutoCadMcpClient
                     var dto = new CadEntityItemDto();
                     if (el.TryGetProperty("handle", out var h)) dto.Handle = h.GetString() ?? "";
                     if (el.TryGetProperty("type", out var tp)) dto.Type = tp.GetString() ?? "";
+                    if (el.TryGetProperty("entityType", out var etp) && string.IsNullOrEmpty(dto.Type)) dto.Type = etp.GetString() ?? "";
                     if (el.TryGetProperty("layer", out var l)) dto.Layer = l.GetString() ?? "";
                     if (el.TryGetProperty("text", out var tx)) dto.Text = tx.GetString() ?? "";
                     if (el.TryGetProperty("blockName", out var bn)) dto.BlockName = bn.GetString() ?? "";

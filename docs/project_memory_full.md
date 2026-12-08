@@ -83,3 +83,8 @@
 - Tạo `ZofitDistributionConfig` (mặc định `OfflineOnly` 0 mạng, bật `CommercialOptIn` qua `#if ZOFIT_COMMERCIAL_OPTIN`), `UpdateCheckService` fail-closed (HTTPS allowlist, SHA-256 64-hex, Anti-Loop SemVer), `build/publish_ota_manifest.ps1` tách 2 kênh `version-debug.json` / `version.json`, và nút Ribbon `btnCheckUpdate` + `modEngineBridge.CheckForUpdates`.
 - Triển khai `ZappActivationClient` tuân thủ `ZAPP-ACT v2.0` (`app_id = "zofit"`, `https://zapi.zit.io.vn`): Windows CNG `ECDSA P-256` (cấm fallback software key), `crypt32.dll` DPAPI `ProtectBytes`/`UnprotectBytes`, chuẩn hóa `DerToP1363` đúng 64 byte (`r_32 || s_32`), kiểm tra offline lease `<= 36h` & Offline Signed Voucher + `ActivationForm`.
 - Kiểm chứng song song 2 profile (`OfflineOnly` + `CommercialOptIn`) đạt `63/63` xUnit PASS, full Excel COM/Golden BHFLEX/UIAutomation PASS.
+
+### BƯỚC 15 (`S16`, `2026-12-08`) — Independent CAD Host (`2021–2027+`) & Unified MCP (`v4.1.0` / `v5.0 M1–M2`)
+- Hoàn thiện nghiên cứu Clean-Room AutoCAD 2027 MCP tại `docs/RESEARCH_ZOFIT_INDEPENDENT_MCP_V5.md` (`ADR-09`..`ADR-12`).
+- Xây dựng `zOfit.Cad.Core` (`net48;net8.0;net10.0`), `zOfit.CadHost.Acad` (`.bundle` Multi-Target `AutoCAD.NET 24.0/25.0.1/26.0.0`, TCP `9879`, lệnh `ZOFITMCP_*`, DWG NOD `ZOFIT_NOD_ROOT`), `zOfit.McpServer` (`11` MCP tools + Reflection `zofit_get_api_docs`), và `StructuralCheckKernel` (`D01..D41`, TCVN 5574:2018).
+- Nâng cấp `zOfit.Engine` (`--serve 9878`, `AutoCadMcpClient` tự dò `9879 -> 9877`, `CustomXmlTraceStore`, `visual_audit_cad`, `tcvn_check`), tạo `build/build_cad_bundle.ps1` & `build/install_cad_bundle.ps1`, kiểm thử đạt `71/71` xUnit PASS.

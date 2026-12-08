@@ -1,10 +1,13 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Forms;
+using ZOfit.Cad.Core;
 using ZOfit.Engine.Distribution;
 using ZOfit.Engine.Generators;
 using ZOfit.Engine.Models;
@@ -43,11 +46,20 @@ public static class Program
         string? cmd = null;
         string? inPath = null;
         string? outPath = null;
+        bool serveMode = false;
+        int servePort = 9878;
 
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i].ToLowerInvariant())
             {
+                case "--serve":
+                    serveMode = true;
+                    break;
+                case "--port" when i + 1 < args.Length && int.TryParse(args[i + 1], out int sp):
+                    servePort = sp;
+                    i++;
+                    break;
                 case "--cmd" when i + 1 < args.Length:
                     cmd = args[++i];
                     break;
@@ -60,9 +72,15 @@ public static class Program
             }
         }
 
+        if (serveMode)
+        {
+            RunServeDaemon(servePort);
+            return 0;
+        }
+
         if (string.IsNullOrWhiteSpace(cmd))
         {
-            Console.Error.WriteLine("Usage: zofit-engine --cmd <op> --in <req.json> --out <res.json>");
+            Console.Error.WriteLine("Usage: zofit-engine --cmd <op> --in <req.json> --out <res.json>  OR  --serve [--port 9878]");
             return 2;
         }
 
@@ -372,6 +390,30 @@ public static class Program
                 return Ok("activation_status", status.Message, status);
             }
 
+            case "visual_audit_cad":
+            {
+                var req = JsonSerializer.Deserialize<VisualAuditCadRequest>(inputJson, JsonOpts)
+                          ?? throw new InvalidOperationException("Invalid VisualAuditCadRequest JSON.");
+                var mcpClient = new AutoCadMcpClient(req.Host, req.Port);
+                string raw = mcpClient.HighlightEntitiesAsync(req.Handles, req.ColorIndex, req.ZoomToFit).GetAwaiter().GetResult();
+                return Ok("visual_audit_cad", $"Highlighted {req.Handles.Count} CAD handle(s).", JsonDocument.Parse(raw).RootElement);
+            }
+
+            case "tcvn_check":
+            {
+                using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(inputJson) ? "{}" : inputJson);
+                string kind = doc.RootElement.TryGetProperty("kind", out var kProp) ? (kProp.GetString() ?? "beam") : "beam";
+                string payloadJson = doc.RootElement.TryGetProperty("payload", out var pProp) ? pProp.GetRawText() : inputJson;
+                object checkedObj = kind.Trim().ToLowerInvariant() switch
+                {
+                    "slab" => StructuralCheckKernel.CheckSlab(JsonSerializer.Deserialize<SlabCheckInput>(payloadJson, JsonOpts) ?? new SlabCheckInput()),
+                    "column" => StructuralCheckKernel.CheckColumn(JsonSerializer.Deserialize<ColumnCheckInput>(payloadJson, JsonOpts) ?? new ColumnCheckInput()),
+                    "foundation" => StructuralCheckKernel.CheckFoundation(JsonSerializer.Deserialize<FoundationCheckInput>(payloadJson, JsonOpts) ?? new FoundationCheckInput()),
+                    _ => StructuralCheckKernel.CheckBeam(JsonSerializer.Deserialize<BeamCheckInput>(payloadJson, JsonOpts) ?? new BeamCheckInput())
+                };
+                return Ok("tcvn_check", $"TCVN 5574:2018 {kind} check completed.", checkedObj);
+            }
+
             default:
                 throw new InvalidOperationException($"Unknown command: {cmd}");
         }
@@ -429,6 +471,39 @@ public static class Program
             Elements = parsed.Elements,
             Message = parsed.Messages.FirstOrDefault() ?? string.Empty
         });
+    }
+
+    private static void RunServeDaemon(int port)
+    {
+        var listener = new TcpListener(IPAddress.Loopback, port);
+        listener.Start();
+        int actualPort = ((IPEndPoint)listener.LocalEndpoint).Port;
+        Console.Error.WriteLine($"[zofit-engine] Resident Excel/QS Engine daemon listening on 127.0.0.1:{actualPort}");
+
+        while (true)
+        {
+            using var client = listener.AcceptTcpClient();
+            using var stream = client.GetStream();
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            string? line = reader.ReadLine();
+            if (string.IsNullOrWhiteSpace(line)) continue;
+
+            string reply;
+            try
+            {
+                using var doc = JsonDocument.Parse(line);
+                string cmd = doc.RootElement.TryGetProperty("cmd", out var cProp) ? (cProp.GetString() ?? "ping") : "ping";
+                string reqJson = doc.RootElement.TryGetProperty("payload", out var pProp) ? pProp.GetRawText() : "{}";
+                reply = Dispatch(cmd.Trim().ToLowerInvariant(), reqJson);
+            }
+            catch (Exception ex)
+            {
+                reply = JsonSerializer.Serialize(new IpcResponse<object> { Ok = false, Cmd = "serve", Message = ex.Message }, JsonOpts);
+            }
+
+            byte[] outBytes = Encoding.UTF8.GetBytes(reply + "\n");
+            stream.Write(outBytes, 0, outBytes.Length);
+        }
     }
 
     public static string GetAppVersion()

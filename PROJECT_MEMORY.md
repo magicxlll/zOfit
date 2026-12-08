@@ -1,6 +1,6 @@
 # 🧠 BỘ NHỚ NÓNG DỰ ÁN (WORKING MEMORY): zOfit QS Pro
 
-> **Dự án**: `zofit` (`dotnet8-excel-vba`) | **Nhánh chính**: `main` | **Phiên bản**: `v4.0.0` (`2026-12-08`)  
+> **Dự án**: `zofit` (`dotnet8-excel-vba`) | **Nhánh chính**: `main` | **Phiên bản**: `v4.1.0` (`2026-12-08`)  
 > **Cấu hình zApp**: `UI=custom` | `Security=s1` | `Infra=local-installer` | **Brain**: `$HOME/.zapp-brain/05-Apps-Knowledge/zofit/`  
 > **Kiến trúc Bộ nhớ 3 Tầng**: Tầng 0 [`AGENTS.md`](AGENTS.md) · Tầng 1 tệp này (`<= 32 KB / 320 dòng`) · Tầng 2 [`docs/LESSONS_LEARNED.md`](docs/LESSONS_LEARNED.md), [`docs/project_memory_full.md`](docs/project_memory_full.md), [`docs/PROJECT_HANDOVER_AND_DEBUG_GUIDE.md`](docs/PROJECT_HANDOVER_AND_DEBUG_GUIDE.md).
 
@@ -32,10 +32,6 @@
 
 ## III. 🎯 5 BƯỚC PHÁT TRIỂN GẦN NHẤT (CHẾ ĐỘ CỬA SỔ TRƯỢT)
 
-### 🎯 BƯỚC 10: Lập Spec & Implementation Plan Nền Tảng + Lộ Trình `v3.3`–`v4.0` (2026-12-08)
-- Kiểm toán codebase phát hiện 5 điểm nghẽn nền tảng (đường dẫn cứng trong `build/*.ps1`, lệch phiên bản `2.1`/`2.1.0`, thiếu `CONSTRAINTS.md`, `AutoCadMcpClient` nuốt lỗi im lặng, tài liệu chưa khớp `v3.2`).
-- Ban hành [`docs/SPEC_V3_3_TO_V4_ROADMAP.md`](docs/SPEC_V3_3_TO_V4_ROADMAP.md) và [`tasks/plan_v3_3_to_v4.md`](tasks/plan_v3_3_to_v4.md) (4 Waves / 21 Tasks).
-
 ### 🎯 BƯỚC 11: Wave 7 Foundation Stabilization `v3.3.0` (`CP-7` Passed, 2026-12-08)
 - Thiết lập `VERSION` (`3.3.0`) + `Directory.Build.props` đồng bộ vào `Engine`, `Installer`, `modVersion` VBA; xóa 100% đường dẫn cứng khỏi `build/*.ps1` và `install_addin.bat`.
 - Ban hành [`CONSTRAINTS.md`](CONSTRAINTS.md) + `build/verify_all.ps1`; gia cố `AutoCadMcpClient` (bỏ `catch {}` im lặng) + mở rộng xUnit lên 39 tests PASS; đồng bộ `docs/spec.md` & `docs/HUONG_DAN_QS_REBARCONFIG.md`.
@@ -52,6 +48,10 @@
 - Tạo `ZofitDistributionConfig` (`OfflineOnly` mặc định 0 mạng vs. `CommercialOptIn`), `UpdateCheckService` fail-closed (HTTPS allowlist, SHA-256 64-hex, Anti-Loop), `build/publish_ota_manifest.ps1` tách 2 kênh và nút Ribbon `btnCheckUpdate`.
 - Triển khai `ZappActivationClient` (`ZAPP-ACT v2.0`: Windows CNG ECDSA P-256, DPAPI `crypt32.dll`, `DerToP1363` 64-byte, offline lease `<= 36h`, voucher) + `ActivationForm`, kiểm chứng song song 2 profile đạt `63/63` xUnit PASS.
 
+### 🎯 BƯỚC 15: `zOfit` Independent CAD Host (2021–2027+) & Unified MCP `v4.1.0` (`v5.0 M1–M2`, 2026-12-08)
+- Hoàn thành nghiên cứu Clean-Room ([`RESEARCH_ZOFIT_INDEPENDENT_MCP_V5.md`](docs/RESEARCH_ZOFIT_INDEPENDENT_MCP_V5.md)) + cài `craft-anything` & `rea`; xây dựng `zOfit.Cad.Core` (`net48;net8.0;net10.0`), `zOfit.CadHost.Acad` (`.bundle` AutoCAD 2021–2027+ cổng `9879`), `zOfit.McpServer` (`11` MCP tools, Reflection `get_api_docs`).
+- Nâng cấp `zOfit.Engine` (`--serve 9878`, smart port `9879 -> 9877`, `CustomXmlTraceStore`, `visual_audit_cad`, `tcvn_check`), `StructuralCheckKernel` (`D01..D41`, TCVN 5574:2018), đóng gói `dist/bundle/zOfit.CadHost.bundle` & `71/71` tests PASS.
+
 | Giai đoạn trước | Phiên bản | Tóm tắt (chi tiết ở `docs/project_memory_full.md`) |
 | :--- | :---: | :--- |
 | **BƯỚC 1** (S01, 2026-11-19) | v1.0 | `QS_Settings`, 1.559 vật liệu, `TKT Pro` 5.000 dòng, 41 BMP, Light Mode, Coupler, Cắt 1D |
@@ -63,6 +63,7 @@
 | **BƯỚC 7** (S07–S08, 2026-11-21) | v3.2 | AutoCAD MCP Live Dầm (TCP 9877, TCVN3, 3-zone diagram, `dotnet test` 22/22 PASS) |
 | **BƯỚC 8** (S09, 2026-12-08) | v3.2 | Gắn nối an toàn vào `$HOME/.zapp-brain`, khởi tạo `LESSONS_LEARNED.md` & `sync_to_brain.sh` |
 | **BƯỚC 9** (S10, 2026-12-08) | v3.2 | Chuẩn hóa Bộ nhớ 3 Tầng (`PROJECT_MEMORY.md`, `check_memory_health.py`) & Graphify AST |
+| **BƯỚC 10** (S11, 2026-12-08) | v3.2 | Kiểm toán nền tảng & ban hành `SPEC_V3_3_TO_V4_ROADMAP.md` + `plan_v3_3_to_v4.md` |
 
 ---
 
@@ -85,7 +86,7 @@
 
 ## V. 🚀 LỘ TRÌNH & CỔNG CHẤT LƯỢNG TIẾP THEO
 
-- **Trạng thái hiện tại**: **Wave 1–10 (`v4.0.0`) ĐÃ HOÀN THÀNH 100%** (toàn bộ 21/21 task lộ trình `CP-7..CP-10`: SSOT/Portable Build, 5-RPC AutoCAD MCP, Authenticode + `MANUAL DxRxC`, và Dual-Profile `OfflineOnly` + `CommercialOptIn` OTA/`ZAPP-ACT v2.0`).
+- **Trạng thái hiện tại**: **Nền tảng Độc lập `v4.1.0` (`v5.0 M1–M2`) ĐÃ HOÀN THÀNH** (`zOfit.CadHost.bundle` AutoCAD `2021–2027+` cổng `9879`, `zOfit.McpServer` 11 MCP tools, `StructuralCheckKernel`, `CustomXmlTraceStore`, `71/71` tests PASS). Sẵn sàng mở tiếp **M3–M6** (vẽ chi tiết Beam/Slab/Foundation/Stair/Notes & đóng gói hợp nhất).
 - **Cổng kiểm tra bắt buộc cuối mỗi phiên**: `dotnet test engine/zOfit.Engine.Tests/zOfit.Engine.Tests.csproj` → `python scripts/check_memory_health.py` → refresh Graphify (`scripts/update_knowledge_graph.sh --incremental`) → `scripts/sync_to_brain.sh` → `git commit & push`.
 
 ---

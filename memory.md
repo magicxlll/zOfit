@@ -29,11 +29,11 @@
 ## 2. Trạng thái hiện tại (Snapshot)
 
 - **Cập nhật lần cuối**: `2026-12-08`
-- **Phiên bản hiện có**: **v4.0.0 (`CP-10` — Dual-Profile `OfflineOnly` Default + Opt-In OTA & `ZAPP-ACT v2.0`)**
+- **Phiên bản hiện có**: **v4.1.0 (`v5.0 M1–M2` — Independent CAD Host `.bundle` `2021–2027+` + Unified MCP Server)**
   - **Kho mã nguồn Git**: `https://github.com/magicxlll/zOfit.git` (Nhánh `main` - tự động sao lưu & đồng bộ đa máy).
-  - **1-Click Installer**: `dist/setup/zOfit_QS_Pro_Setup.exe` (`.NET 8 WinForms` single-file compressed kèm `release-manifest.json` & `.sha256`, nhúng `.xlam` + `zofit-engine.exe`, hỗ trợ `--silent`; loại trừ file >100 MB khỏi Git theo `.gitignore`).
-  - **Excel Add-in**: `dist/zOfit_QS_Pro.xlam` (18 VBA modules Pure-ASCII + `customUI14.xml` gồm menu `Quét CAD (MCP)` 5 chế độ, `Mẫu MANUAL (DxRxC)` và `Kiểm tra cập nhật`).
-  - **Local Engine (.NET 8 Windows)**: `dist/engine/zofit-engine.exe` (`63/63` xUnit tests PASS trên cả 2 profile `OfflineOnly` và `CommercialOptIn`).
+  - **1-Click Installer & CAD Bundle**: `dist/setup/zOfit_QS_Pro_Setup.exe` + `dist/bundle/zOfit.CadHost.bundle` (multi-target `net48` / `net8.0-windows` / `net10.0-windows` cho AutoCAD `2021–2027+`, TCP `9879`, tự cài qua `build/install_cad_bundle.ps1`).
+  - **Excel Add-in**: `dist/zOfit_QS_Pro.xlam` (18 VBA modules Pure-ASCII + `customUI14.xml`).
+  - **Local Engines & MCP**: `dist/engine/zofit-engine.exe` (`--cmd` hoặc `--serve 9878`, smart port `9879 -> 9877`), `zofit-mcp.exe` (`11` MCP tools, Reflection `zofit_get_api_docs`), `71/71` xUnit PASS.
 - **Tình trạng kiểm thử mới nhất (`2026-11-21`)**:
   - `dotnet test`: **22/22 PASS** (0 warnings, 0 errors — unit test cho `Tcvn3Converter`, `CadBeamSectionParser` gồm cả dầm 1 lớp thép và dầm lớn nhiều lớp `1300x1000` với 4 nhánh đai đứng + 2 nhánh đai ngang từ bản vẽ thực tế `S05-WATER TREATMENT.dwg`).
   - AutoCAD MCP Live Integration: Quét trực tiếp qua TCP Port 9877 vào AutoCAD đang mở bản vẽ S05 → Nhận diện chính xác 6 dầm (`1MBX1`, `1MBX9`, `1MBX2`, `1MBX4`, `1MBX6`, `1MBX8`) và dầm lớn (`1MBX3 / 1MBX5 / 1MBX7`).
@@ -123,3 +123,4 @@
 | **S13** | 2026-12-08 | Triển khai **Wave 8 (`v3.4.0`) — AutoCAD MCP Expansion (`CP-8`)**: mở rộng `AutoCadMcpClient` đủ 5 RPC TCP `9877`, tách `CadTableGridExtractor`, thêm parser Cột/Móng/Vách-Sàn & `CadGeometryTakeoffService` (`LWPOLYLINE`/`HATCH`/`DIMENSION`/`INSERT`), tích hợp menu Ribbon `Quét CAD (MCP)` 5 chế độ (Pure-ASCII VBA). | `verify_all.ps1` + `build_release.ps1` (`CP-8`) PASS 100% |
 | **S14** | 2026-12-08 | Triển khai **Wave 9 (`v3.5.0`) — Trusted Packaging & MANUAL DxRxC Toolkit (`CP-9`)**: tạo `build/sign_artifacts.ps1` (Authenticode SHA-256 + RFC3161), sinh `release-manifest.json` + `.sha256`, kiểm thử `install_addin.bat`, chuẩn hóa `docs/HUONG_DAN_MANUAL_DXRXC.md` & menu chèn nhanh 4 nhóm `MANUAL`. | `test_install_bat.ps1` + `build_release.ps1` (`CP-9`) PASS 100% |
 | **S15** | 2026-12-08 | Triển khai **Wave 10 (`v4.0.0`, Opt-In) — Dual-Profile OTA & `ZAPP-ACT v2.0` (`CP-10`)**: `ZofitDistributionConfig`, `UpdateCheckService` fail-closed, `publish_ota_manifest.ps1`, `btnCheckUpdate`, và `ZappActivationClient` (Windows CNG `ECDSA P-256` + DPAPI `crypt32.dll` + `DerToP1363` 64-byte + offline lease 36h). | **63/63 xUnit** + Dual-Profile Build + `CP-10` PASS 100% |
+| **S16** | 2026-12-08 | Triển khai **`v4.1.0` (`v5.0 M1–M2`) — Independent CAD Host (`2021–2027+`) & Unified MCP**: nghiên cứu Clean-Room `RESEARCH_ZOFIT_INDEPENDENT_MCP_V5.md`, `zOfit.Cad.Core`, `zOfit.CadHost.Acad` (`.bundle` `net48/net8/net10`, TCP `9879`), `zOfit.McpServer` (`11` tools), `StructuralCheckKernel`, `CustomXmlTraceStore`. | **71/71 xUnit** + Multi-Target Bundle + `build_release.ps1` PASS |

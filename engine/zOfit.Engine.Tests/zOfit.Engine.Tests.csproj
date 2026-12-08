@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\zOfit.Engine\zOfit.Engine.csproj" />
+    <ProjectReference Include="..\zOfit.Cad.Core\zOfit.Cad.Core.csproj" />
+    <ProjectReference Include="..\zOfit.McpServer\zOfit.McpServer.csproj" />
   </ItemGroup>
 
 </Project>

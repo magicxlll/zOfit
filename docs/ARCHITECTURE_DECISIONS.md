@@ -51,3 +51,23 @@
   1. Mặc định biên dịch với hồ sơ `OfflineOnly` (`ZofitDistributionConfig.CurrentProfile`): `UpdateCheckService` và `ZappActivationClient` trả trạng thái offline ngay lập tức với **0** kết nối mạng.
   2. Chỉ khi biên dịch kèm `-p:ZofitDistributionProfile=CommercialOptIn` (`ZOFIT_COMMERCIAL_OPTIN`), `UpdateCheckService` mới bật kiểm tra 2 kênh (`version-debug.json` vs `version.json`, HTTPS allowlist `*.zit.io.vn`/`github.com`, bắt buộc SHA-256 64-hex, Anti-Loop SemVer), và `ZappActivationClient` dùng Windows CNG `ECDSA P-256` (không fallback software key), `crypt32.dll` DPAPI, `DerToP1363` 64-byte (`r_32 || s_32`), giới hạn offline lease `<= 36h` & Offline Signed Voucher.
 - **Tệp tham chiếu:** `Directory.Build.props`, `engine/zOfit.Engine/Distribution/ZofitDistributionConfig.cs`, `engine/zOfit.Engine/Distribution/UpdateCheckService.cs`, `engine/zOfit.Engine/Distribution/ZappActivationClient.cs`, `build/publish_ota_manifest.ps1`.
+
+## ADR-09: Multi-Target Autodesk `.bundle` Host (`net48` / `net8.0-windows` / `net10.0-windows`)
+- **Bối cảnh:** AutoCAD thay đổi runtime theo thế hệ (`2021–2024` dùng `.NET Framework 4.8`, `2025–2026` dùng `.NET 8.0`, `2027+` dùng `.NET 10.0`), trong khi `zOfit` cần vận hành độc lập không phụ thuộc add-on bên thứ 3.
+- **Quyết định:** Tách toàn bộ giao thức & kiểm tra kết cấu khỏi API AutoCAD thông qua `ICadHostAdapter` (`zOfit.Cad.Core` multi-target `net48;net8.0;net10.0`), và triển khai `zOfit.CadHost.Acad` tham chiếu gói `AutoCAD.NET` chính thức (`24.0.0`, `25.0.1`, `26.0.0` với `ExcludeAssets="runtime"`), đóng gói thành `dist/bundle/zOfit.CadHost.bundle` kèm `PackageContents.xml`.
+- **Tệp tham chiếu:** `engine/zOfit.Cad.Core/`, `engine/zOfit.CadHost.Acad/`, `build/build_cad_bundle.ps1`, `build/install_cad_bundle.ps1`.
+
+## ADR-10: Pure `.NET` CAD-Independent Structural & TCVN Kernel
+- **Bối cảnh:** Gắn logic tính toán TCVN 5574:2018 vào `acdbmgd.dll` làm không thể chạy unit test tự động trên CI/CLI khi không mở AutoCAD.
+- **Quyết định:** Toàn bộ thuật toán kiểm tra cấu tạo (`CheckBeam`, `CheckSlab`, `CheckColumn`, `CheckFoundation`) và thống kê dáng thép `D01..D41` nằm hoàn toàn trong `zOfit.Cad.Core` thuần C# (`StructuralCheckKernel`), chạy được ở mọi nơi kể cả headless MCP lẫn `dotnet test`.
+- **Tệp tham chiếu:** `engine/zOfit.Cad.Core/StructuralCheckKernel.cs`, `engine/zOfit.Engine.Tests/StructuralCheckKernelTests.cs`.
+
+## ADR-11: Code-First Self-Describing `ActionRegistry` (0% Doc-Drift)
+- **Bối cảnh:** Tài liệu viết tay rời rạc dễ lệch so với danh sách action chạy thực tế.
+- **Quyết định:** Mọi action CAD và QS/TCVN được đăng ký tập trung trong `ActionRegistry` kèm mô tả & schema rút gọn; lệnh `get_api_docs` (trên TCP) và `zofit_get_api_docs` (trên MCP) sinh trực tiếp từ `ActionRegistry`.
+- **Tệp tham chiếu:** `engine/zOfit.Cad.Core/ActionRegistry.cs`, `engine/zOfit.McpServer/McpProtocolRouter.cs`.
+
+## ADR-12: Bi-Directional Trace (`DWG NOD ZOFIT_* ↔ OOXML CustomXMLParts`) & Port Priority `9879 → 9877`
+- **Bối cảnh:** Cần giữ khả năng chạy song song với plugin hiện hữu ở cổng `9877` trong giai đoạn chuyển tiếp, đồng thời liên kết bền vững giữa đối tượng CAD và dòng Excel sống.
+- **Quyết định:** `zOfit.CadHost` mặc định lắng nghe loopback `127.0.0.1:9879` (có thể đổi sang `9877` qua `ZOFITMCP_PORT` / `ZOFIT_CAD_PORT`); `AutoCadMcpClient` tự dò `9879` trước rồi fallback về `9877`. DWG lưu trạng thái trong `NamedObjectsDictionary/ZOFIT_NOD_ROOT`, còn Excel `.xlsx/.xlsm` lưu liên kết `ElementId ↔ CadHandle` vô hình qua OOXML `CustomXMLParts`.
+- **Tệp tham chiếu:** `engine/zOfit.Engine/Parsers/AutoCadMcpClient.cs`, `engine/zOfit.Engine/Sync/CustomXmlTraceStore.cs`, `engine/zOfit.CadHost.Acad/AutoCadHostAdapter.cs`.
