@@ -11,6 +11,18 @@ public sealed class InstallService
     private const string EngineResource = "ZOfit.Installer.Payload.zofit-engine.exe";
     private const string XlamFileName = "zOfit_QS_Pro.xlam";
 
+    public static string AppVersion
+    {
+        get
+        {
+            var attr = typeof(InstallService).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+            if (!string.IsNullOrWhiteSpace(attr?.InformationalVersion))
+                return attr.InformationalVersion.Split('+')[0];
+            return typeof(InstallService).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        }
+    }
+
     public string AddInTargetPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "Microsoft", "AddIns", XlamFileName);
@@ -53,7 +65,7 @@ public sealed class InstallService
         }
 
         File.WriteAllText(Path.Combine(EngineDirPath, "install_info.txt"),
-            $"zOfit QS Pro v2.1.0\r\nInstalledAt={DateTime.Now:O}\r\nAddIn={AddInTargetPath}\r\nEngine={EngineTargetPath}\r\n");
+            $"zOfit QS Pro v{AppVersion}\r\nInstalledAt={DateTime.Now:O}\r\nAddIn={AddInTargetPath}\r\nEngine={EngineTargetPath}\r\n");
 
         log?.Invoke("HOÀN TẤT! Mở Microsoft Excel và xem tab 'zOfit QS Pro' trên thanh Ribbon.");
     }

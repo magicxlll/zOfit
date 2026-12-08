@@ -19,5 +19,12 @@ public class PingTests
         Assert.Equal("ping", resp.Cmd);
         Assert.Contains("sẵn sàng", resp.Message);
         Assert.Equal("Đài cọc PC1 - Bê tông M400 Ø25", resp.Data!.Echo);
+        Assert.Equal(Program.GetAppVersion(), resp.Data.Version);
+
+        string versionFile = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "VERSION"));
+        if (File.Exists(versionFile))
+        {
+            Assert.Equal(File.ReadAllText(versionFile).Trim(), resp.Data.Version);
+        }
     }
 }

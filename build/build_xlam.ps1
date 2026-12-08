@@ -1,9 +1,14 @@
 param(
-    [string]$OutXlam = "D:\03_APP\3. System\GITHUB\zOfit\dist\zOfit_QS_Pro.xlam"
+    [string]$OutXlam = ""
 )
 
 $ErrorActionPreference = "Stop"
-$Root = "D:\03_APP\3. System\GITHUB\zOfit"
+$Root = Split-Path -Parent $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($OutXlam)) {
+    $OutXlam = Join-Path $Root "dist\zOfit_QS_Pro.xlam"
+}
+$VersionFile = Join-Path $Root "VERSION"
+$AppVersion = if (Test-Path $VersionFile) { (Get-Content $VersionFile -Raw).Trim() } else { "3.3.0" }
 $DistDir = Split-Path $OutXlam -Parent
 if (-not (Test-Path $DistDir)) { New-Item -ItemType Directory -Path $DistDir | Out-Null }
 if (Test-Path $OutXlam) { Remove-Item $OutXlam -Force }
@@ -91,6 +96,10 @@ try {
     }
 
     $vbProj = $wb.VBProject
+    $modVer = $vbProj.VBComponents.Add(1)
+    $modVer.Name = "modVersion"
+    $modVer.CodeModule.AddFromString("Option Explicit`r`nPublic Const ZOFIT_VERSION As String = `"$AppVersion`"")
+
     $basFiles = @(
         "modUnicode.bas",
         "modRibbon.bas",

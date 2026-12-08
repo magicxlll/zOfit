@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
-$Root = "D:\03_APP\3. System\GITHUB\zOfit"
+$Root = Split-Path -Parent $PSScriptRoot
 $SetupExe = Join-Path $Root "dist\setup\zOfit_QS_Pro_Setup.exe"
-$BhflexPath = "D:\01_MEGADNC\01_PROJECT\24_BH FLEX\02_BIDDING\261103_V2F\BOM_BHFLEX_CONSTRUCTION_Sub building 49-50 & Civil_VIETPH_261119.xlsx"
+$BhflexPath = Join-Path $Root "BOM_BHFLEX_CONSTRUCTION_Sub building 49-50 & Civil_VIETPH_261119.xlsx"
 
 Write-Host "=== Golden BHFLEX Regression & 1-Click Installer Verification ==="
 

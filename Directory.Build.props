@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <ZOfitVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</ZOfitVersion>
+    <Version>$(ZOfitVersion)</Version>
+    <AssemblyVersion>$(ZOfitVersion).0</AssemblyVersion>
+    <FileVersion>$(ZOfitVersion).0</FileVersion>
+    <InformationalVersion>$(ZOfitVersion)</InformationalVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ZofitDistributionProfile)' == 'CommercialOptIn'">
+    <DefineConstants>$(DefineConstants);ZOFIT_COMMERCIAL_OPTIN</DefineConstants>
+  </PropertyGroup>
+</Project>

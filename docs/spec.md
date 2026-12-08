@@ -1,6 +1,6 @@
 # Spec: zOfit QS Pro — Hệ thống Bóc Tách Khối Lượng Bán Tự Động (v2.0 & v2.1)
 
-> **Trạng thái**: Draft v1.0 — Chờ xác nhận lần cuối trước khi triển khai Wave 1 (`W1-T01`)
+> **Trạng thái**: Completed (`v2.0` & `v2.1` Đã nghiệm thu — Lộ trình tiếp theo `v3.3+` xem [SPEC_V3_3_TO_V4_ROADMAP.md](SPEC_V3_3_TO_V4_ROADMAP.md))
 > **Ngày tạo**: 2026-11-19
 > **Tham chiếu thực tế**: `BOM_BHFLEX_CONSTRUCTION_Sub building 49-50 & Civil_VIETPH_261119.xlsx`, `AAA_BOQ_CAL RC WORK_2026_V2.xlsx`, `TKT.xlsm`, `Spec & form/*`
 
@@ -265,15 +265,15 @@ string qtyPerEl  = $"=ROUNDUP((QS_Data!H{rData}*1000-2*MAX(SPEC_Cover_Ftg,O{rTkt
 
 ## 9. Success Criteria (Tiêu chí nghiệm thu)
 
-### Wave 1 (v2.0)
-- [ ] Cài đặt thành công trên máy sạch bằng **1 cú click `zOfit_QS_Pro_Setup.exe`** (không cần cài Python hay .NET Runtime), mở Excel thấy ngay tab `zOfit QS Pro`.
-- [ ] Nhập 1 lần nhóm móng + dầm móng + sàn trệt nhà `49.ELECTRIC SUPPLY` vào `QS_Data` → sinh `49.ELECTRIC SUPPLY_Detail` + `TKT_49.ELECTRIC SUPPLY` trong **< 3 giây**, **0 lỗi công thức**.
-- [ ] Đổi 1 kích thước `L` của `PC1` trên `QS_Data` → Đào đất, BT lót, BT móng, Cốp pha, chiều dài thanh thép & số lượng thanh thép trên `TKT_*`, và BOQ Tổng **tự cập nhật tức thì bằng công thức Excel** không cần chạy lại tool.
-- [ ] Bấm `Sync` sau khi thêm `PC7` và chèn 2 dòng thủ công `DxRxC` → `PC7` tự vào đúng cụm `SUBTOTAL(9,...)`, **2 dòng thủ công giữ nguyên 100%**.
-- [ ] `CAD Text/Block Parser` tách đúng 100% danh sách 53 dòng text & 35 dòng block mẫu từ sheet `Data` của file BHFLEX.
-- [ ] Export `.xlsx` sạch: 0 Defined Names rác, 0 macro, mở trên máy không cài Add-in vẫn tính đúng 100%.
+### Wave 1 (v2.0) — ✅ Verified
+- [x] Cài đặt thành công trên máy sạch bằng **1 cú click `zOfit_QS_Pro_Setup.exe`** (không cần cài Python hay .NET Runtime), mở Excel thấy ngay tab `zOfit QS Pro`.
+- [x] Nhập 1 lần nhóm móng + dầm móng + sàn trệt nhà `49.ELECTRIC SUPPLY` vào `QS_Data` → sinh `49.ELECTRIC SUPPLY_Detail` + `TKT_49.ELECTRIC SUPPLY` trong **< 3 giây**, **0 lỗi công thức**.
+- [x] Đổi 1 kích thước `L` của `PC1` trên `QS_Data` → Đào đất, BT lót, BT móng, Cốp pha, chiều dài thanh thép & số lượng thanh thép trên `TKT_*`, và BOQ Tổng **tự cập nhật tức thì bằng công thức Excel** không cần chạy lại tool.
+- [x] Bấm `Sync` sau khi thêm `PC7` và chèn 2 dòng thủ công `DxRxC` → `PC7` tự vào đúng cụm `SUBTOTAL(9,...)`, **2 dòng thủ công giữ nguyên 100%**.
+- [x] `CAD Text/Block Parser` tách đúng 100% danh sách 53 dòng text & 35 dòng block mẫu từ sheet `Data` của file BHFLEX.
+- [x] Export `.xlsx` sạch: 0 Defined Names rác, 0 macro, mở trên máy không cài Add-in vẫn tính đúng 100%.
 
-### Wave 2 (v2.1)
-- [ ] `QS_DoorWin` + `QS_Rooms` tự sinh khối lượng Xây/Trát/Sơn (tự trừ cửa qua `INDEX/MATCH`), Lát/Ốp/Len/Trần/Chống thấm WC + Dây chuyền Mái `R1`.
-- [ ] `QS_Infra` tự sinh Đường nội bộ, Tuyến ống/mương (link `L` từ `QS_CAD_Parsed`), Hố ga & Bể ngầm với 0 lỗi công thức.
-- [ ] Chạy thử nghiệm End-to-End trên bộ dữ liệu mẫu BHFLEX (Kết cấu + Hoàn thiện + Hạ tầng) đạt khớp đối chiếu kiểm toán.
+### Wave 2 (v2.1) — ✅ Verified
+- [x] `QS_DoorWin` + `QS_Rooms` tự sinh khối lượng Xây/Trát/Sơn (tự trừ cửa qua `INDEX/MATCH`), Lát/Ốp/Len/Trần/Chống thấm WC + Dây chuyền Mái `R1`.
+- [x] `QS_Infra` tự sinh Đường nội bộ, Tuyến ống/mương (link `L` từ `QS_CAD_Parsed`), Hố ga & Bể ngầm với 0 lỗi công thức.
+- [x] Chạy thử nghiệm End-to-End trên bộ dữ liệu mẫu BHFLEX (Kết cấu + Hoàn thiện + Hạ tầng) đạt khớp đối chiếu kiểm toán.

@@ -2,7 +2,7 @@ Attribute VB_Name = "modRibbon"
 Option Explicit
 
 ' ==============================================================================
-' modRibbon - CustomUI14 Ribbon Callbacks & Command Dispatcher (v2.1)
+' modRibbon - CustomUI14 Ribbon Callbacks & Command Dispatcher (SSOT Version)
 ' ==============================================================================
 
 Private mRibbon As IRibbonUI
@@ -96,7 +96,11 @@ Public Sub Ribbon_OnAction(ByVal control As IRibbonControl)
         Case "btnEngineTest"
             modEngineBridge.TestEnginePing True
         Case "btnAbout"
-            modUnicode.MsgBoxU modUnicode.U("zOfit QS Pro v2.1 (Ki\u1ebfn tr\u00fac Lai: Excel Add-in + .NET 8 Engine)\n- Nh\u1eadp 1 l\u1ea7n QS_Data / QS_Spec -> Sinh *_Detail & TKT_* thu\u1ea7n c\u00f4ng th\u1ee9c\n- H\u1ed7 tr\u1ee3 T\u00e1ch CAD th\u00f4, Map-Link BOQ C\u0110T, Ho\u00e0n thi\u1ec7n & H\u1ea1 t\u1ea7ng\n- Xu\u1ea5t .xlsx s\u1ea1ch 100%, m\u1edf kh\u00f4ng c\u1ea7n Add-in."), vbInformation
+            modUnicode.MsgBoxU "zOfit QS Pro v" & modVersion.ZOFIT_VERSION & _
+                modUnicode.U(" (Ki\u1ebfn tr\u00fac Lai: Excel Add-in + .NET 8 Engine)\n" & _
+                "- Nh\u1eadp 1 l\u1ea7n QS_Data / QS_Spec -> Sinh *_Detail & TKT_* thu\u1ea7n c\u00f4ng th\u1ee9c\n" & _
+                "- H\u1ed7 tr\u1ee3 T\u00e1ch CAD th\u00f4, Qu\u00e9t CAD MCP, Map-Link BOQ, Ho\u00e0n thi\u1ec7n & H\u1ea1 t\u1ea7ng\n" & _
+                "- Xu\u1ea5t .xlsx s\u1ea1ch 100%, m\u1edf kh\u00f4ng c\u1ea7n Add-in."), vbInformation
 
         ' --- Rebar BBS (TKT Pro), Structural Steel & Cutting Optimizer ---
         Case "btnTKTMong"

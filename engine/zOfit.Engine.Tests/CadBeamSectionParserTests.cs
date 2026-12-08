@@ -231,4 +231,25 @@ public class CadBeamSectionParserTests
         Assert.Equal(25, g1.Dia);
         Assert.Equal(1000, g1.Space1Mm);
     }
+
+    [Fact]
+    public void Tcvn3Converter_HandlesEmptyMixedAndStandardPhrases()
+    {
+        Assert.Equal(string.Empty, Tcvn3Converter.ToUnicode(null));
+        Assert.Equal(string.Empty, Tcvn3Converter.ToUnicode(""));
+        Assert.Equal("MẶT CẮT THÉP TRÊN / THÉP DƯỚI / THÉP ĐAI",
+            Tcvn3Converter.ToUnicode("MÆT C¾T THÐP TR£N / THÐP D¦íI / THÐP §AI"));
+        Assert.Equal("TRÁI - GIỮA - PHẢI - BÊN",
+            Tcvn3Converter.ToUnicode("TR¸I - GI÷A - PH¶I - B£N"));
+        Assert.Equal("1MBX1 (800x800)", Tcvn3Converter.ToUnicode("1MBX1 (800x800)"));
+    }
+
+    [Fact]
+    public void Tcvn3Converter_DecodesLowercaseDiacriticsAndSpecialChars()
+    {
+        // \u00A7 = 'đ', \u00B8 = 'á', \u00A9 = 'â', \u00AD = 'ư', \u00A6 = 'Ư'
+        string raw = "\u00A7\u00B8y c\u00A9y \u00AD\u00A6";
+        string decoded = Tcvn3Converter.ToUnicode(raw);
+        Assert.Equal("đáy cây ưƯ", decoded);
+    }
 }

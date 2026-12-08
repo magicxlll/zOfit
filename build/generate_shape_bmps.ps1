@@ -1,7 +1,12 @@
 # Generates 26 crisp CAD-style BMP icons (72x44 px) for frmBarShape UserForm
 param(
-    [string]$OutDir = "D:\03_APP\3. System\GITHUB\zOfit\src\data\shapes_bmp"
+    [string]$OutDir = ""
 )
+
+$Root = Split-Path -Parent $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($OutDir)) {
+    $OutDir = Join-Path $Root "src\data\shapes_bmp"
+}
 
 Add-Type -AssemblyName System.Drawing
 if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir | Out-Null }

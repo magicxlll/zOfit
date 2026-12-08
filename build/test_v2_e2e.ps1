@@ -1,5 +1,5 @@
 ﻿$ErrorActionPreference = "Stop"
-$Root = "D:\03_APP\3. System\GITHUB\zOfit"
+$Root = Split-Path -Parent $PSScriptRoot
 $XlamPath = Join-Path $Root "dist\zOfit_QS_Pro.xlam"
 $OutXlsx = Join-Path $Root "dist\_test_v2_e2e.xlsx"
 if (Test-Path $OutXlsx) { Remove-Item $OutXlsx -Force }

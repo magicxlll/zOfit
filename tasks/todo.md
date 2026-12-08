@@ -169,18 +169,18 @@
 
 | Wave | Phiên bản | Mục tiêu | Số Task | Tiến độ | Trạng thái |
 |---|---|---|---:|---:|---|
-| **Wave 7** *(Prerequisite)* | `v3.3.0` | Ổn định Nền tảng, SSOT Version, Portable Build, `CONSTRAINTS.md`, Hardening MCP/xUnit | 6 | 0/6 | 📋 Chờ duyệt spec/plan |
+| **Wave 7** *(Prerequisite)* | `v3.3.0` | Ổn định Nền tảng, SSOT Version, Portable Build, `CONSTRAINTS.md`, Hardening MCP/xUnit | 6 | 6/6 | ✅ Hoàn tất (`CP-7`) |
 | **Wave 8** | `v3.4.0` | Mở rộng AutoCAD MCP (Cột, Móng, Vách/Sàn, Đo Pline/Area/Dim) | 7 | 0/7 | ⏳ Sau `CP-7` |
 | **Wave 9** | `v3.5.0` | Code Signing, Release Manifest + `.sha256`, `install_addin.bat` Test & Bộ mẫu `MANUAL` `DxRxC` | 4 | 0/4 | ⏳ Sau `CP-7` |
 | **Wave 10** *(Opt-In)* | `v4.0.0` | Dual-Channel OTA & Hardware Activation `ZAPP-ACT v2.0` (`app_id=zofit`) | 4 | 0/4 | ⏳ Sau `CP-9` |
 
 ## Wave 7 (`v3.3.0`) — Foundation Stabilization *(Bắt buộc đi trước)*
-- [ ] `W7-T01`: Thiết lập Version SSOT (`VERSION` + `Directory.Build.props`) và đọc version động trong `Engine`, `Installer`, `modRibbon.bas`
-- [ ] `W7-T02`: Loại bỏ đường dẫn cứng trong toàn bộ `build/*.ps1` (`$PSScriptRoot`) & đọc `VERSION`
-- [ ] `W7-T03`: Tạo `CONSTRAINTS.md`, `build/verify_all.ps1` và kiểm tra `VERSION` SSOT trong `scripts/check_memory_health.py`
-- [ ] `W7-T04`: Gia cố `AutoCadMcpClient` (bỏ nuốt lỗi im lặng) & mở rộng xUnit tests (`>= 35` tests PASS)
-- [ ] `W7-T05`: Đồng bộ `docs/spec.md` (§9 checkboxes) & bổ sung hướng dẫn MCP v3.2 vào `docs/HUONG_DAN_QS_REBARCONFIG.md`
-- [ ] `W7-T06`: Nâng cấp `build_release.ps1` & vượt cổng Checkpoint `CP-7`
+- [x] `W7-T01`: Thiết lập Version SSOT (`VERSION` + `Directory.Build.props`) và đọc version động trong `Engine`, `Installer`, `modRibbon.bas`
+- [x] `W7-T02`: Loại bỏ đường dẫn cứng trong toàn bộ `build/*.ps1` (`$PSScriptRoot`) & đọc `VERSION`
+- [x] `W7-T03`: Tạo `CONSTRAINTS.md`, `build/verify_all.ps1` và kiểm tra `VERSION` SSOT trong `scripts/check_memory_health.py`
+- [x] `W7-T04`: Gia cố `AutoCadMcpClient` (bỏ nuốt lỗi im lặng) & mở rộng xUnit tests (`>= 35` tests PASS)
+- [x] `W7-T05`: Đồng bộ `docs/spec.md` (§9 checkboxes) & bổ sung hướng dẫn MCP v3.2 vào `docs/HUONG_DAN_QS_REBARCONFIG.md`
+- [x] `W7-T06`: Nâng cấp `build_release.ps1` & vượt cổng Checkpoint `CP-7`
 
 ## Wave 8 (`v3.4.0`) — AutoCAD MCP Expansion
 - [ ] `W8-T01`: Mở rộng `AutoCadMcpClient` đủ 5 RPC TCP `9877` & tách `CadTableGridExtractor` dùng chung

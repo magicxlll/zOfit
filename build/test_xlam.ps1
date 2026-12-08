@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-$Root = "D:\03_APP\3. System\GITHUB\zOfit"
+$Root = Split-Path -Parent $PSScriptRoot
 $XlamPath = Join-Path $Root "dist\zOfit_QS_Pro.xlam"
 $TestOut = Join-Path $Root "dist\_test_output_p2.xlsx"
 $TestCleanBoq = Join-Path $Root "dist\_test_cleaned_boq.xlsx"

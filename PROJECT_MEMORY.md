@@ -1,6 +1,6 @@
 # 🧠 BỘ NHỚ NÓNG DỰ ÁN (WORKING MEMORY): zOfit QS Pro
 
-> **Dự án**: `zofit` (`dotnet8-excel-vba`) | **Nhánh chính**: `main` | **Phiên bản**: `v3.2.0` (`2026-12-08`)  
+> **Dự án**: `zofit` (`dotnet8-excel-vba`) | **Nhánh chính**: `main` | **Phiên bản**: `v3.3.0` (`2026-12-08`)  
 > **Cấu hình zApp**: `UI=custom` | `Security=s1` | `Infra=local-installer` | **Brain**: `$HOME/.zapp-brain/05-Apps-Knowledge/zofit/`  
 > **Kiến trúc Bộ nhớ 3 Tầng**: Tầng 0 [`AGENTS.md`](AGENTS.md) · Tầng 1 tệp này (`<= 32 KB / 320 dòng`) · Tầng 2 [`docs/LESSONS_LEARNED.md`](docs/LESSONS_LEARNED.md), [`docs/project_memory_full.md`](docs/project_memory_full.md), [`docs/PROJECT_HANDOVER_AND_DEBUG_GUIDE.md`](docs/PROJECT_HANDOVER_AND_DEBUG_GUIDE.md).
 
@@ -32,10 +32,6 @@
 
 ## III. 🎯 5 BƯỚC PHÁT TRIỂN GẦN NHẤT (CHẾ ĐỘ CỬA SỔ TRƯỢT)
 
-### 🎯 BƯỚC 6: Bảng Vẽ & Nhập Thép Trực Quan `RebarEditorForm` v3.1 (2026-11-20)
-- Xây dựng `RebarEditorForm` + `StructuralDiagramRenderer` + `RebarParamCalculator` (GDI+ mặt bằng/mặt cắt 6 nhóm cấu kiện, tô sáng thanh chọn, nạp/sửa không giới hạn từ menu chuột phải `QS_Data` & `QS_RebarConfig`) + tài liệu `docs/HUONG_DAN_QS_REBARCONFIG.md`.
-- Xử lý bẫy `STARTUPINFO.wShowWindow = SW_HIDE` bằng `ShowWindow(Handle, 5)`; `dotnet test` 19/19 PASS, UIAutomation xác nhận Form `1240x770`.
-
 ### 🎯 BƯỚC 7: AutoCAD MCP Live Integration & Dầm Đa Lớp v3.2 (2026-11-21)
 - Xây dựng `AutoCadMcpClient` (TCP `9877` offline 100%), `Tcvn3Converter`, `CadBeamSectionParser` (ngưỡng dòng `50`, bỏ fallback quét mù, chuẩn hóa `T1/B1` `D07`, gia cường `D06`, đai ngoài `D39`, C-tie `D24` đa nhánh, thép giá/bên `D01`), `StructuralDiagramRenderer` 3 vùng, nút Ribbon `btnScanCadBeam`.
 - `dotnet test` 22/22 PASS, quét live AutoCAD 6 dầm (`1MBX1`..`1MBX9`), `build_release.ps1` PASS 100%, thiết lập Git repo & rules ban đầu.
@@ -50,7 +46,11 @@
 
 ### 🎯 BƯỚC 10: Lập Spec & Implementation Plan Nền Tảng + Lộ Trình `v3.3`–`v4.0` (2026-12-08)
 - Kiểm toán codebase phát hiện 5 điểm nghẽn nền tảng (đường dẫn cứng trong `build/*.ps1`, lệch phiên bản `2.1`/`2.1.0`, thiếu `CONSTRAINTS.md`, `AutoCadMcpClient` nuốt lỗi im lặng, tài liệu chưa khớp `v3.2`).
-- Ban hành [`docs/SPEC_V3_3_TO_V4_ROADMAP.md`](docs/SPEC_V3_3_TO_V4_ROADMAP.md) và [`tasks/plan_v3_3_to_v4.md`](tasks/plan_v3_3_to_v4.md) (4 Waves / 21 Tasks: Wave 7 ổn định nền tảng đi trước, Wave 8 MCP mở rộng, Wave 9 Code Signing & `MANUAL` toolkit, Wave 10 opt-in OTA + `ZAPP-ACT v2.0`), chờ Chủ dự án duyệt trước khi code Wave 7.
+- Ban hành [`docs/SPEC_V3_3_TO_V4_ROADMAP.md`](docs/SPEC_V3_3_TO_V4_ROADMAP.md) và [`tasks/plan_v3_3_to_v4.md`](tasks/plan_v3_3_to_v4.md) (4 Waves / 21 Tasks).
+
+### 🎯 BƯỚC 11: Wave 7 Foundation Stabilization `v3.3.0` (`CP-7` Passed, 2026-12-08)
+- Thiết lập `VERSION` (`3.3.0`) + `Directory.Build.props` đồng bộ vào `Engine`, `Installer`, `modVersion` VBA; xóa 100% đường dẫn cứng khỏi `build/*.ps1` và `install_addin.bat`.
+- Ban hành [`CONSTRAINTS.md`](CONSTRAINTS.md) + `build/verify_all.ps1`; gia cố `AutoCadMcpClient` (bỏ `catch {}` im lặng) + mở rộng xUnit lên 35+ tests; đồng bộ `docs/spec.md` & `docs/HUONG_DAN_QS_REBARCONFIG.md`.
 
 | Giai đoạn trước | Phiên bản | Tóm tắt (chi tiết ở `docs/project_memory_full.md`) |
 | :--- | :---: | :--- |
@@ -59,6 +59,7 @@
 | **BƯỚC 3** (S03, 2026-11-20) | v2.1 | Fix 4 lỗi COM/VBA/Installer, Module Hoàn thiện + Hạ tầng, Golden BHFLEX 21/21 Tasks PASS |
 | **BƯỚC 4** (S04, 2026-11-20) | v2.2 | BT Lót riêng từng cấu kiện (`QS_Data!P:Q`) + Master-Detail `QS_RebarConfig` (18/18 PASS) |
 | **BƯỚC 5** (S05, 2026-11-20) | v3.0 | Bảng thép 3 vùng 39 cột `QS_RebarConfig` + Block `SUBTOTAL(9)` + map 1-1 sang `TKT_*` |
+| **BƯỚC 6** (S06, 2026-11-20) | v3.1 | `RebarEditorForm` GDI+ đồ họa 6 nhóm cấu kiện, `ShowWindow(SW_SHOW)` (19/19 PASS) |
 
 ---
 
@@ -79,10 +80,8 @@
 
 ## V. 🚀 LỘ TRÌNH & CỔNG CHẤT LƯỢNG TIẾP THEO
 
-- **Trạng thái hiện tại**: Toàn bộ lộ trình **Wave 1–6 (36/36 tasks)** và **`ECO-01..02`** đã **HOÀN THÀNH 100%** (`v3.2.0`, `dotnet test` 22/22 PASS).
-- **Lộ trình Tiếp theo (`v3.3.0` → `v4.0.0`, Đang chờ Chủ dự án duyệt trước khi triển khai Wave 7)**:
-  - **Đặc tả & Kế hoạch chi tiết:** [`docs/SPEC_V3_3_TO_V4_ROADMAP.md`](docs/SPEC_V3_3_TO_V4_ROADMAP.md) · [`tasks/plan_v3_3_to_v4.md`](tasks/plan_v3_3_to_v4.md) · [`tasks/todo.md`](tasks/todo.md).
-  - **Wave 7 (`v3.3.0`, Prerequisite Gate `W7-T01..06`):** Version SSOT (`VERSION` + `Directory.Build.props`), portable `build/*.ps1`, ban hành `CONSTRAINTS.md` + `build/verify_all.ps1`, gia cố `AutoCadMcpClient` + `>= 35` xUnit tests, đồng bộ `docs/spec.md` & `docs/HUONG_DAN_QS_REBARCONFIG.md`.
+- **Trạng thái hiện tại**: **Wave 1–7 (`v3.3.0`) ĐÃ HOÀN THÀNH 100%** (Nền tảng `CP-7` xanh sạch, `VERSION` SSOT, portable build, `CONSTRAINTS.md`, `verify_all.ps1`).
+- **Lộ trình đang triển khai tiếp (`v3.4.0` → `v4.0.0`, `/goal`)**:
   - **Wave 8 (`v3.4.0`, `W8-T01..07`):** Mở rộng AutoCAD MCP cho Cột, Móng, Vách/Sàn & Đo hình học trực tiếp (`LWPOLYLINE`/`HATCH`/`DIMENSION`/`INSERT`).
   - **Wave 9 (`v3.5.0`, `W9-T01..04`):** Authenticode Code Signing, `release-manifest.json` + `.sha256`, test `install_addin.bat` & bộ công cụ ranh giới `MANUAL` `DxRxC`.
   - **Wave 10 (`v4.0.0`, Opt-In, `W10-T01..04`):** OTA 2 kênh fail-closed & `ZAPP-ACT v2.0` (`app_id=zofit`, mặc định `OfflineOnly`).

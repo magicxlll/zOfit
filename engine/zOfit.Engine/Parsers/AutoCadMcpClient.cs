@@ -86,9 +86,14 @@ public sealed class AutoCadMcpClient
         return ParseEntityItems(raw);
     }
 
-    private static List<CadEntityItemDto> ParseEntityItems(string rawResultJson)
+    public static List<CadEntityItemDto> ParseEntityItems(string rawResultJson)
     {
         var items = new List<CadEntityItemDto>();
+        if (string.IsNullOrWhiteSpace(rawResultJson))
+        {
+            return items;
+        }
+
         try
         {
             using var doc = JsonDocument.Parse(rawResultJson);
@@ -149,9 +154,10 @@ public sealed class AutoCadMcpClient
                 }
             }
         }
-        catch
+        catch (JsonException ex)
         {
-            // Fallback empty if cannot parse
+            string snippet = rawResultJson.Length > 120 ? rawResultJson.Substring(0, 120) + "..." : rawResultJson;
+            throw new InvalidDataException($"Malformed AutoCAD MCP JSON payload: {ex.Message} (snippet: {snippet})", ex);
         }
 
         return items;

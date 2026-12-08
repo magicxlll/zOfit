@@ -12,7 +12,8 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "zOfit QS Pro v2.1 - Cài đặt 1-Click";
+        string ver = InstallService.AppVersion;
+        Text = $"zOfit QS Pro v{ver} - Cài đặt 1-Click";
         Size = new Size(560, 410);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -28,7 +29,7 @@ public sealed class MainForm : Form
         };
         _lblTitle = new Label
         {
-            Text = "zOfit QS Pro v2.1 (Hybrid Excel Add-in + Engine)",
+            Text = $"zOfit QS Pro v{ver} (Hybrid Excel Add-in + Engine)",
             ForeColor = Color.White,
             Font = new Font("Segoe UI", 13f, FontStyle.Bold),
             Location = new Point(18, 12),
@@ -107,9 +108,10 @@ public sealed class MainForm : Form
     {
         bool installed = _svc.IsAlreadyInstalled();
         bool excelOn = _svc.IsExcelRunning();
+        string ver = InstallService.AppVersion;
         string s1 = installed
-            ? "Trạng thái: Đã cài đặt trên máy (sẵn sàng cập nhật lên v2.1)."
-            : "Trạng thái: Sẵn sàng cài đặt mới v2.1 (không cần quyền Admin).";
+            ? $"Trạng thái: Đã cài đặt trên máy (sẵn sàng cập nhật lên v{ver})."
+            : $"Trạng thái: Sẵn sàng cài đặt mới v{ver} (không cần quyền Admin).";
         string s2 = excelOn
             ? "Cảnh báo: Microsoft Excel đang chạy — hãy đóng Excel trước khi bấm Cài đặt!"
             : "Excel đã đóng — có thể bấm Cài đặt ngay.";
@@ -132,7 +134,7 @@ public sealed class MainForm : Form
             _svc.Install(AppendLog);
             RefreshStatus();
             MessageBox.Show(
-                "Cài đặt zOfit QS Pro v2.1 thành công!\n\nMở Microsoft Excel và bấm tab 'zOfit QS Pro' trên thanh Ribbon để bắt đầu.",
+                $"Cài đặt zOfit QS Pro v{InstallService.AppVersion} thành công!\n\nMở Microsoft Excel và bấm tab 'zOfit QS Pro' trên thanh Ribbon để bắt đầu.",
                 "zOfit QS Pro Setup", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)

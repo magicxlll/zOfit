@@ -34,3 +34,8 @@
   2. **TCVN3 Converter & Multi-Layer Beam Parser (`Tcvn3Converter.cs`, `CadBeamSectionParser.cs`):** Dịch TCVN3 sang Unicode, gom nhóm tọa độ với ngưỡng dòng `50` đơn vị để tách rõ lớp thép trên/dưới, chuẩn hóa hình dáng thép (`T1/B1 -> D07` U móc 35D, gia cường gối `-> D06` L neo 35D, đai ngoài `D39`, đai lồng C-tie `D24` đa nhánh đứng/ngang, thép giá/bên `D01`).
   3. **3-Zone Visual Diagram (`StructuralDiagramRenderer.cs` + `RebarEditorForm.cs`):** Vẽ mặt cắt dầm Gối Trái – Giữa Nhịp – Gối Phải bằng GDI+ kèm `ShowWindow(Handle, 5)` tránh bẫy `SW_HIDE` khi gọi từ Excel VBA, liên kết 2 chiều với nút Ribbon `btnScanCadBeam`.
 - **Tệp tham chiếu:** `engine/zOfit.Engine/Parsers/CadBeamSectionParser.cs`, `engine/zOfit.Engine/Parsers/Tcvn3Converter.cs`, `engine/zOfit.Engine/UI/StructuralDiagramRenderer.cs`, `engine/zOfit.Engine/UI/RebarEditorForm.cs`, `src/vba/modCadParser.bas`.
+
+## ADR-06: Single Source of Truth Versioning (`VERSION` + `Directory.Build.props`)
+- **Bối cảnh:** Chuỗi phiên bản từng bị lặp cứng ở nhiều nơi (`Program.cs`, `InstallService.cs`, `MainForm.cs`, `modRibbon.bas`, `build_release.ps1`) gây lệch phiên bản khi nâng cấp (`2.1.0` vs `3.2.0`).
+- **Quyết định:** Đặt tệp `VERSION` duy nhất ở thư mục gốc; `Directory.Build.props` tự động nạp vào toàn bộ dự án `.NET 8`, `build/build_xlam.ps1` sinh module `modVersion` cho VBA, `build/*.ps1` dùng `$PSScriptRoot` (0 đường dẫn cứng), và `scripts/check_memory_health.py` kiểm định đồng bộ với `PROJECT_MEMORY.md`.
+- **Tệp tham chiếu:** `VERSION`, `Directory.Build.props`, `build/verify_all.ps1`, `build/build_xlam.ps1`, `scripts/check_memory_health.py`.

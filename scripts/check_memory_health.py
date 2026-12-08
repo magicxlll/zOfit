@@ -72,6 +72,13 @@ def _check_links(md_path: pathlib.Path, errors: List[str]) -> int:
 
 
 def _check_version_ssot(header_text: str, warnings: List[str]) -> None:
+    version_file = ROOT / "VERSION"
+    if version_file.exists():
+        ver = version_file.read_text(encoding="utf-8").strip()
+        if ver and ver not in header_text:
+            warnings.append(f"PROJECT_MEMORY.md header should reflect VERSION ({ver}).")
+        return
+
     pubspecs = [ROOT / "pubspec.yaml", ROOT / "app_flutter" / "pubspec.yaml"]
     for p in pubspecs:
         if p.exists():

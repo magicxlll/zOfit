@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -114,7 +115,7 @@ public static class Program
                 var req = JsonSerializer.Deserialize<PingRequest>(inputJson, JsonOpts) ?? new PingRequest();
                 return Ok("ping", "zOfit Engine sẵn sàng / Ready", new PingResponse
                 {
-                    Version = "2.1.0",
+                    Version = GetAppVersion(),
                     Echo = req.Echo,
                     Timestamp = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
                 });
@@ -277,6 +278,17 @@ public static class Program
             default:
                 throw new InvalidOperationException($"Unknown command: {cmd}");
         }
+    }
+
+    public static string GetAppVersion()
+    {
+        var attr = typeof(Program).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+        if (!string.IsNullOrWhiteSpace(attr?.InformationalVersion))
+        {
+            return attr.InformationalVersion.Split('+')[0];
+        }
+        return typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
     }
 
     private static string Ok<T>(string cmd, string msg, T data)

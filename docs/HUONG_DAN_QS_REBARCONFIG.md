@@ -180,3 +180,20 @@ Bảng được cố định tiêu đề ở **Dòng 4** & **Cột D** (`Freeze 
 - **Xóa bớt 1 thanh thép**: Có thể xóa hẳn dòng đó (nếu xóa hết dòng không cần thiết) hoặc đơn giản nhất là gõ `0` vào `SL.m` (`U`) để giữ lại vết kiểm toán mà khối lượng về `0.00 kg`.
 - **Đồng bộ không mất dữ liệu**: Lệnh **`Nạp / Cập nhật Block Thép từ QS_Data`** luôn kiểm tra `ElementID` đã tồn tại hay chưa; các Block bạn đã tùy biến trước đó không bao giờ bị ghi đè. Khi cần tái sinh hoàn toàn 1 cấu kiện theo preset mới, chỉ cần xóa Block cũ của `ElementID` đó trên `QS_RebarConfig` rồi bấm Nạp lại.
 - **Xuất hồ sơ gửi CĐT**: Luôn dùng nút **`Xuất .xlsx Sạch`** (hoặc gửi file đã chạy **`3. Sinh Detail + TKT`**): mọi công thức trên `QS_RebarConfig`, `TKT_*` và `*_Detail` đều là hàm Excel cơ bản 2007–365 (`IF`, `INDEX/MATCH`, `SUBTOTAL`, `ROUND`, `ROUNDUP`, `PI`), mở trên máy không cài Add-in không bao giờ lỗi `#NAME?`.
+
+---
+
+## 8. Quét Mặt Cắt Dầm Trực Tiếp Từ AutoCAD (MCP Live — v3.2+)
+
+Tính năng **`Quét Dầm CAD (MCP)`** kết nối trực tiếp 100% cục bộ với AutoCAD qua cổng TCP `127.0.0.1:9877` (không gửi dữ liệu ra mạng / không phụ thuộc AI đám mây):
+
+1. **Điều kiện trước khi quét**:
+   - Mở bản vẽ kết cấu trong AutoCAD có MCP Bridge lắng nghe ở cổng `9877`.
+   - Dùng chuột **quét chọn trực tiếp** bảng thống kê mặt cắt dầm trong AutoCAD (hỗ trợ cả font **TCVN3 `.VnTime`/`.VnArial`** lẫn Unicode).
+2. **Thao tác trong Excel**:
+   - Vào Tab **`zOfit QS Pro` → Nhóm `CAD Parser & Công cụ QS` → bấm `Quét Dầm CAD (MCP)`**.
+   - Cửa sổ **Bảng Vẽ & Nhập Thép Trực Quan** mở ra với mặt cắt 3 vùng (**Gối Trái – Giữa Nhịp – Gối Phải**), tự nhận diện thép chủ `T1/B1` (`D07`), gia cường gối (`D06`), đai ngoài (`D39`), đai lồng C-tie (`D24`) đa nhánh, thép giá/bên (`D01`).
+   - Kiểm tra/chỉnh sửa nếu cần rồi bấm **`✓ Đồng ý & Ghi vào Bảng Data`** → tự ghi vào `QS_Data` và `QS_RebarConfig` bằng công thức Excel sống.
+3. **Xử lý lỗi thường gặp**:
+   - *"Chưa có đối tượng nào được chọn trên AutoCAD"*: Bạn chưa bôi đen bảng dầm trong AutoCAD (hệ thống chủ đích **không** tự quét mù toàn bản vẽ để tránh nhận nhầm đối tượng).
+   - *"Không thể kết nối AutoCAD tại 127.0.0.1:9877"*: Kiểm tra AutoCAD và plugin/MCP Bridge cục bộ đã bật cổng `9877` chưa.

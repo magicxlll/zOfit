@@ -64,3 +64,9 @@
 ### BƯỚC 10 (`S11`, `2026-12-08`) — Roadmap Spec & Implementation Plan (`v3.3.0` → `v4.0.0`)
 - Kiểm toán toàn bộ codebase phát hiện 5 điểm nghẽn nền tảng cần khóa trước khi mở rộng: đường dẫn cứng trong 7 script `build/*.ps1`, lệch phiên bản `2.1`/`2.1.0` tại 5 vị trí, thiếu `CONSTRAINTS.md` & `verify_all.ps1`, `AutoCadMcpClient.ParseEntityItems` nuốt exception im lặng, và lệch trạng thái trong `docs/spec.md` / `docs/HUONG_DAN_QS_REBARCONFIG.md`.
 - Tạo `docs/SPEC_V3_3_TO_V4_ROADMAP.md` và `tasks/plan_v3_3_to_v4.md` (4 Waves / 21 Tasks: Wave 7 ổn định nền tảng `v3.3.0` làm cổng bắt buộc, Wave 8 mở rộng AutoCAD MCP `v3.4.0`, Wave 9 Code Signing & `MANUAL` toolkit `v3.5.0`, Wave 10 opt-in OTA + `ZAPP-ACT v2.0` `v4.0.0`), cập nhật `tasks/todo.md`, `PROJECT_MEMORY.md`, `memory.md`.
+
+### BƯỚC 11 (`S12`, `2026-12-08`) — Wave 7: Foundation Stabilization (`v3.3.0` / `CP-7`)
+- Thiết lập Version SSOT (`VERSION`, `Directory.Build.props`, `Program.GetAppVersion()`, `InstallService.AppVersion`, `modVersion` trong `.xlam`).
+- Xóa toàn bộ đường dẫn cứng khỏi 7 script `build/*.ps1` và `install_addin.bat` (`$PSScriptRoot`, `%~dp0`, `--dry-run`, `--silent`).
+- Ban hành `CONSTRAINTS.md` + `build/verify_all.ps1`, bổ sung kiểm tra `VERSION` trong `scripts/check_memory_health.py`, nâng cấp `build/build_release.ps1` chạy `verify_all.ps1` + `test_golden_bhflex.ps1`.
+- Gia cố `AutoCadMcpClient` (ném `InvalidDataException` khi JSON malformed thay vì `catch {}`), bổ sung `AutoCadMcpClientTests.cs` & `RebarParamCalculatorTests.cs`, đồng bộ `docs/spec.md` & `docs/HUONG_DAN_QS_REBARCONFIG.md`.

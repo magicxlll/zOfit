@@ -1,7 +1,15 @@
 param(
-    [string]$SrcDir = "D:\03_APP\3. System\GITHUB\zOfit\Hinhdangthep",
-    [string]$OutDir = "D:\03_APP\3. System\GITHUB\zOfit\src\data\shapes_bmp"
+    [string]$SrcDir = "",
+    [string]$OutDir = ""
 )
+
+$Root = Split-Path -Parent $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($SrcDir)) {
+    $SrcDir = Join-Path $Root "Hinhdangthep"
+}
+if ([string]::IsNullOrWhiteSpace($OutDir)) {
+    $OutDir = Join-Path $Root "src\data\shapes_bmp"
+}
 
 Add-Type -AssemblyName System.Drawing
 if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir | Out-Null }
