@@ -63,6 +63,14 @@ Public Sub Ribbon_OnAction(ByVal control As IRibbonControl)
             modQsGenerator.MarkSelectedRowAsManual
         Case "btnScanCadBeam"
             modCadParser.ScanCadBeamSectionToSheet
+        Case "btnScanCadColumn"
+            modCadParser.ScanCadColumnScheduleToSheet
+        Case "btnScanCadFooting"
+            modCadParser.ScanCadFootingScheduleToSheet
+        Case "btnScanCadWallSlab"
+            modCadParser.ScanCadWallSlabToSheet
+        Case "btnScanCadTakeoff"
+            modCadParser.ScanCadGeometryTakeoffToSheet
         Case "btnParseCadData"
             modCadParser.ParseRawCadDataToSheet True
         Case "btnBoqLinker"

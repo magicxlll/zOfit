@@ -68,22 +68,174 @@ public sealed class AutoCadMcpClient
         return rawResponse;
     }
 
+    public async Task<CadDrawingInfoDto> GetDrawingInfoAsync()
+    {
+        string raw = await SendRpcAsync("get_drawing_info");
+        return ParseDrawingInfo(raw);
+    }
+
     public async Task<List<CadEntityItemDto>> GetSelectionAsync()
     {
         string raw = await SendRpcAsync("get_selection");
         return ParseEntityItems(raw);
     }
 
-    public async Task<List<CadEntityItemDto>> QueryEntitiesAsync(double[]? windowMin = null, double[]? windowMax = null, string? textContains = null, int maxCount = 300)
+    public async Task<List<CadEntityItemDto>> QueryEntitiesAsync(
+        double[]? windowMin = null,
+        double[]? windowMax = null,
+        string? textContains = null,
+        int maxCount = 300,
+        string? layer = null,
+        string? entityType = null,
+        string? blockName = null)
     {
         var p = new Dictionary<string, object>();
         if (windowMin != null) p["windowMin"] = windowMin;
         if (windowMax != null) p["windowMax"] = windowMax;
         if (!string.IsNullOrEmpty(textContains)) p["textContains"] = textContains;
+        if (!string.IsNullOrEmpty(layer)) p["layer"] = layer;
+        if (!string.IsNullOrEmpty(entityType)) p["entityType"] = entityType;
+        if (!string.IsNullOrEmpty(blockName)) p["blockName"] = blockName;
         p["maxCount"] = maxCount;
 
         string raw = await SendRpcAsync("query_entities", p);
         return ParseEntityItems(raw);
+    }
+
+    public async Task<List<CadInspectedEntityDto>> InspectEntitiesAsync(IEnumerable<string> handles)
+    {
+        var handleList = handles.Where(h => !string.IsNullOrWhiteSpace(h)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (handleList.Count == 0) return new List<CadInspectedEntityDto>();
+        string raw = await SendRpcAsync("inspect_entities", new { handles = handleList });
+        return ParseInspectedEntities(raw);
+    }
+
+    public async Task<CadTakeoffSummaryDto> MeasureAndTakeoffAsync(IEnumerable<string>? handles = null, string? layer = null)
+    {
+        var p = new Dictionary<string, object>();
+        if (handles != null)
+        {
+            var list = handles.Where(h => !string.IsNullOrWhiteSpace(h)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (list.Count > 0) p["handles"] = list;
+        }
+        if (!string.IsNullOrEmpty(layer)) p["layer"] = layer;
+        string raw = await SendRpcAsync("measure_and_takeoff", p);
+        return ParseTakeoffSummary(raw);
+    }
+
+    public static CadDrawingInfoDto ParseDrawingInfo(string rawResultJson)
+    {
+        var info = new CadDrawingInfoDto();
+        if (string.IsNullOrWhiteSpace(rawResultJson)) return info;
+        try
+        {
+            using var doc = JsonDocument.Parse(rawResultJson);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return info;
+            if (root.TryGetProperty("fileName", out var fn)) info.FileName = fn.GetString() ?? "";
+            if (root.TryGetProperty("name", out var nm) && string.IsNullOrEmpty(info.FileName)) info.FileName = nm.GetString() ?? "";
+            if (root.TryGetProperty("fullPath", out var fp)) info.FullPath = fp.GetString() ?? "";
+            if (root.TryGetProperty("entityCount", out var ec) && ec.TryGetInt32(out int cnt)) info.EntityCount = cnt;
+            if (root.TryGetProperty("layers", out var ly) && ly.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var el in ly.EnumerateArray())
+                {
+                    string? s = el.ValueKind == JsonValueKind.String ? el.GetString() : (el.TryGetProperty("name", out var ln) ? ln.GetString() : null);
+                    if (!string.IsNullOrWhiteSpace(s)) info.Layers.Add(s);
+                }
+            }
+            if (root.TryGetProperty("blockDefinitions", out var bd) && bd.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var el in bd.EnumerateArray())
+                {
+                    string? s = el.ValueKind == JsonValueKind.String ? el.GetString() : (el.TryGetProperty("name", out var bn) ? bn.GetString() : null);
+                    if (!string.IsNullOrWhiteSpace(s)) info.BlockNames.Add(s);
+                }
+            }
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"Malformed AutoCAD drawing_info JSON: {ex.Message}", ex);
+        }
+        return info;
+    }
+
+    public static List<CadInspectedEntityDto> ParseInspectedEntities(string rawResultJson)
+    {
+        var list = new List<CadInspectedEntityDto>();
+        if (string.IsNullOrWhiteSpace(rawResultJson)) return list;
+        try
+        {
+            using var doc = JsonDocument.Parse(rawResultJson);
+            var root = doc.RootElement;
+            var arr = root;
+            if (root.ValueKind == JsonValueKind.Object)
+            {
+                if (root.TryGetProperty("entities", out var ep) && ep.ValueKind == JsonValueKind.Array) arr = ep;
+                else if (root.TryGetProperty("items", out var ip) && ip.ValueKind == JsonValueKind.Array) arr = ip;
+            }
+            if (arr.ValueKind != JsonValueKind.Array) return list;
+            foreach (var el in arr.EnumerateArray())
+            {
+                var dto = new CadInspectedEntityDto();
+                if (el.TryGetProperty("handle", out var h)) dto.Handle = h.GetString() ?? "";
+                if (el.TryGetProperty("type", out var tp)) dto.Type = tp.GetString() ?? "";
+                if (el.TryGetProperty("layer", out var l)) dto.Layer = l.GetString() ?? "";
+                if (el.TryGetProperty("length", out var len) && len.TryGetDouble(out double lv)) dto.Length = lv;
+                if (el.TryGetProperty("area", out var ar) && ar.TryGetDouble(out double av)) dto.Area = av;
+                if (el.TryGetProperty("text", out var tx)) dto.Text = tx.GetString() ?? "";
+                if (el.TryGetProperty("blockName", out var bn)) dto.BlockName = bn.GetString() ?? "";
+                if (el.TryGetProperty("attributes", out var attr) && attr.ValueKind == JsonValueKind.Object)
+                {
+                    dto.Attributes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var p in attr.EnumerateObject()) dto.Attributes[p.Name] = p.Value.GetString() ?? "";
+                }
+                list.Add(dto);
+            }
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"Malformed AutoCAD inspect_entities JSON: {ex.Message}", ex);
+        }
+        return list;
+    }
+
+    public static CadTakeoffSummaryDto ParseTakeoffSummary(string rawResultJson)
+    {
+        var summary = new CadTakeoffSummaryDto();
+        if (string.IsNullOrWhiteSpace(rawResultJson)) return summary;
+        try
+        {
+            using var doc = JsonDocument.Parse(rawResultJson);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return summary;
+            if (root.TryGetProperty("layers", out var lyProp) && lyProp.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var el in lyProp.EnumerateArray())
+                {
+                    var row = new CadTakeoffLayerSummaryDto();
+                    if (el.TryGetProperty("layer", out var l)) row.Layer = l.GetString() ?? "";
+                    if (el.TryGetProperty("entityCount", out var ec) && ec.TryGetInt32(out int cnt)) row.EntityCount = cnt;
+                    if (el.TryGetProperty("totalLength", out var tl) && tl.TryGetDouble(out double lv)) row.TotalLength = lv;
+                    if (el.TryGetProperty("totalArea", out var ta) && ta.TryGetDouble(out double av)) row.TotalArea = av;
+                    if (el.TryGetProperty("blockCounts", out var bc) && bc.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var p in bc.EnumerateObject())
+                        {
+                            if (p.Value.TryGetInt32(out int bv)) row.BlockCounts[p.Name] = bv;
+                        }
+                    }
+                    summary.Layers.Add(row);
+                    summary.GrandTotalLength += row.TotalLength;
+                    summary.GrandTotalArea += row.TotalArea;
+                }
+            }
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"Malformed AutoCAD measure_and_takeoff JSON: {ex.Message}", ex);
+        }
+        return summary;
     }
 
     public static List<CadEntityItemDto> ParseEntityItems(string rawResultJson)

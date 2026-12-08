@@ -4,7 +4,7 @@ namespace ZOfit.Engine.Parsers;
 
 /// <summary>
 /// Converts Vietnamese TCVN3 (ABC) character encoding commonly used in AutoCAD drawings (.VnTime, .VnArial)
-/// to standard Unicode.
+/// to standard Unicode while leaving already-Unicode strings untouched.
 /// </summary>
 public static class Tcvn3Converter
 {
@@ -13,6 +13,7 @@ public static class Tcvn3Converter
         ("MÆT C¾T", "__MATCAT__", "MẶT CẮT"),
         ("THÐP TR£N", "__THEP_TREN__", "THÉP TRÊN"),
         ("THÐP D¦íI", "__THEP_DUOI__", "THÉP DƯỚI"),
+        ("THÐP CHó", "__THEP_CHU__", "THÉP CHỦ"),
         ("THÐP §AI", "__THEP_DAI__", "THÉP ĐAI"),
         ("THÐP B£N", "__THEP_BEN__", "THÉP BÊN"),
         ("THÐP", "__THEP__", "THÉP"),
@@ -24,7 +25,13 @@ public static class Tcvn3Converter
         ("TR£N", "__TREN__", "TRÊN"),
         ("D¦íI", "__DUOI__", "DƯỚI"),
         ("§AI", "__DAI__", "ĐAI"),
-        ("B£N", "__BEN__", "BÊN")
+        ("B£N", "__BEN__", "BÊN"),
+        ("CéT", "__COT__", "CỘT"),
+        ("C«T", "__COT2__", "CỘT"),
+        ("MãNG", "__MONG__", "MÓNG"),
+        ("V¸CH", "__VACH__", "VÁCH"),
+        ("SµN", "__SAN__", "SÀN"),
+        ("TÇNG", "__TANG__", "TẦNG")
     };
 
     private static readonly Dictionary<char, char> Tcvn3ToUnicodeMap = new()
@@ -49,9 +56,38 @@ public static class Tcvn3Converter
         { '\u00A6', 'Ư' }, // D¦íI -> DƯỚI
     };
 
+    private static bool LooksLikeTcvn3(string text)
+    {
+        // Already contains non-Latin-1 Unicode characters (e.g., Ư, Đ, Ệ, Ộ) -> already Unicode
+        foreach (char c in text)
+        {
+            if (c > '\u00FF') return false;
+        }
+
+        // Check exact uppercase CAD phrase tokens first
+        foreach (var p in CadPhrases)
+        {
+            if (text.Contains(p.Tcvn, StringComparison.Ordinal)) return true;
+        }
+
+        // Unambiguous TCVN3 punctuation/symbol byte markers in 0xA1..0xBE or non-Vietnamese Latin-1 glyphs
+        foreach (char c in text)
+        {
+            if ((c >= '\u00A1' && c <= '\u00BE') ||
+                c is '\u00C6' or '\u00D0' or '\u00D7' or '\u00DE' or '\u00DF' or
+                     '\u00E6' or '\u00F0' or '\u00F7' or '\u00F8' or '\u00FE' or '\u00FF')
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static string ToUnicode(string? text)
     {
         if (string.IsNullOrEmpty(text)) return string.Empty;
+        if (!LooksLikeTcvn3(text)) return text;
 
         // 1. First replace common full uppercase CAD phrase tokens with ASCII placeholders
         string working = text;
@@ -60,10 +96,16 @@ public static class Tcvn3Converter
             working = working.Replace(p.Tcvn, p.Placeholder, StringComparison.OrdinalIgnoreCase);
         }
 
-        // 2. Map individual TCVN3 characters to Unicode
+        // 2. Map individual TCVN3 characters to Unicode (preserve diameter symbol 'Ø' before digits)
         var sb = new StringBuilder(working.Length);
-        foreach (char c in working)
+        for (int i = 0; i < working.Length; i++)
         {
+            char c = working[i];
+            if (c == '\u00D8' && i + 1 < working.Length && char.IsDigit(working[i + 1]))
+            {
+                sb.Append(c);
+                continue;
+            }
             if (Tcvn3ToUnicodeMap.TryGetValue(c, out char uni))
             {
                 sb.Append(uni);

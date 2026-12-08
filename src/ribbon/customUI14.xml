@@ -142,11 +142,16 @@
 
         <!-- GROUP 5: TÁCH CAD DATA & CÔNG CỤ QS -->
         <group id="grpTools" label="CAD Parser &amp; Công cụ QS">
-          <button id="btnScanCadBeam" label="Quét Dầm CAD (MCP)" size="large"
-                  imageMso="ViewSlideMasterView"
-                  screentip="Quét Mặt Cắt Dầm từ AutoCAD (MCP) sang zOfit"
-                  supertip="Kết nối trực tiếp tới AutoCAD qua MCP để đọc bảng mặt cắt dầm (Kích thước, Thép trên, Thép dưới, Thép đai A/B/C, Thép bên), hiển thị trực quan và đổ thẳng vào QS_Data &amp; QS_RebarConfig."
-                  onAction="Ribbon_OnAction" />
+          <menu id="mnuScanCadMcp" label="Quét CAD (MCP)" size="large" imageMso="ViewSlideMasterView"
+                screentip="Quét trực tiếp Cấu kiện &amp; Hình học từ AutoCAD (MCP TCP 9877)"
+                supertip="Kết nối 100% cục bộ tới AutoCAD qua cổng 9877 để quét Dầm, Cột, Móng, Vách/Sàn hoặc đo Pline/Area/Dimension/Block.">
+            <button id="btnScanCadBeam" label="1. Quét Dầm CAD (MCP)" imageMso="ViewSlideMasterView" onAction="Ribbon_OnAction" />
+            <button id="btnScanCadColumn" label="2. Quét Cột CAD (MCP)" imageMso="TableDrawTable" onAction="Ribbon_OnAction" />
+            <button id="btnScanCadFooting" label="3. Quét Móng / Đài cọc CAD (MCP)" imageMso="TableDrawTable" onAction="Ribbon_OnAction" />
+            <button id="btnScanCadWallSlab" label="4. Quét Vách / Bể / Sàn CAD (MCP)" imageMso="TableDrawTable" onAction="Ribbon_OnAction" />
+            <menuSeparator id="sepCadMcp1" />
+            <button id="btnScanCadTakeoff" label="5. Đo Pline / Area / Dim / Block (MCP)" imageMso="TextToColumns" onAction="Ribbon_OnAction" />
+          </menu>
           <button id="btnParseCadData" label="Tách CAD Data" size="large"
                   imageMso="TextToColumns"
                   screentip="Tách bảng Text / Block CAD thô (sheet Data) sang QS_CAD_Parsed"

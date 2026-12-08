@@ -240,14 +240,72 @@ Public Sub ScanCadBeamSectionToSheet(Optional ByVal showMsg As Boolean = True)
         Exit Sub
     End If
 
+    WriteScannedElementsToSheets wb, beamsCol, "Beam", "M350", "BEAM_FULL", "Superstructure", "d\u1ea7m", showMsg
+End Sub
+
+Public Sub ScanCadColumnScheduleToSheet(Optional ByVal showMsg As Boolean = True)
+    RunCadScheduleScan "scan_cad_column", "Column", "M350", "COL_STAGGER", "Superstructure", "c\u1ed9t", showMsg
+End Sub
+
+Public Sub ScanCadFootingScheduleToSheet(Optional ByVal showMsg As Boolean = True)
+    RunCadScheduleScan "scan_cad_footing", "Foundation", "M350", "FTG_2WAY", "Substructure", "m\u00f3ng/\u0111\u00e0i c\u1ecdc", showMsg
+End Sub
+
+Public Sub ScanCadWallSlabToSheet(Optional ByVal showMsg As Boolean = True)
+    RunCadScheduleScan "scan_cad_wall_slab", "Wall", "M350", "WALL_2FACE", "Superstructure", "v\u00e1ch/s\u00e0n", showMsg
+End Sub
+
+Private Sub RunCadScheduleScan(ByVal cmdName As String, ByVal defGrp As String, ByVal defGrade As String, _
+                               ByVal defPreset As String, ByVal defBucket As String, ByVal labelUni As String, _
+                               ByVal showMsg As Boolean)
+    If Not modUnicode.EnsureActiveWorkbook() Then Exit Sub
+    Dim wb As Workbook: Set wb = ActiveWorkbook
+    modQsData.CreateOrShowQsDataSheet False
+    modRebarConfig.EnsureRebarConfigSheet wb, False
+
+    Dim jsonReq As String
+    jsonReq = "{""host"":""127.0.0.1"",""port"":9877,""building"":""MAIN"",""floor"":""TANG1"",""defaultHeightM"":3.6,""defaultLengthM"":6.0}"
+
+    Dim resJson As String, errMsg As String
+    If Not modEngineBridge.RunEngineCommand(cmdName, jsonReq, resJson, errMsg) Then
+        If showMsg Then modUnicode.MsgBoxU errMsg, vbCritical
+        Exit Sub
+    End If
+
+    Dim root As Object: Set root = modEngineBridge.JsonParseObject(resJson)
+    If root Is Nothing Then Exit Sub
+    If Not root.Exists("data") Then Exit Sub
+
+    Dim dataObj As Object: Set dataObj = root("data")
+    If Not CBool(dataObj("accepted")) Then
+        If showMsg Then modUnicode.MsgBoxU CStr(dataObj("message")), vbExclamation
+        Exit Sub
+    End If
+
+    Dim elemsCol As Collection: Set elemsCol = dataObj("elements")
+    If elemsCol Is Nothing Or elemsCol.Count = 0 Then
+        If showMsg Then modUnicode.MsgBoxU modUnicode.U("Kh\u00f4ng nh\u1eadn di\u1ec7n \u0111\u01b0\u1ee3c c\u1ea5u ki\u1ec7n n\u00e0o trong v\u00f9ng ch\u1ecdn CAD."), vbExclamation
+        Exit Sub
+    End If
+
+    WriteScannedElementsToSheets wb, elemsCol, defGrp, defGrade, defPreset, defBucket, labelUni, showMsg
+End Sub
+
+Private Sub WriteScannedElementsToSheets(ByVal wb As Workbook, ByVal elemsCol As Collection, _
+                                         ByVal defGrp As String, ByVal defGrade As String, _
+                                         ByVal defPreset As String, ByVal defBucket As String, _
+                                         ByVal labelUni As String, ByVal showMsg As Boolean)
+    Dim wsData As Worksheet: Set wsData = wb.Worksheets(modQsData.QSDATA_SHEET)
+    Dim wsCfg As Worksheet: Set wsCfg = wb.Worksheets(modRebarConfig.REBAR_CFG_SHEET)
+
     Application.ScreenUpdating = False
 
-    Dim bIdx As Long, beamCount As Long: beamCount = beamsCol.Count
-    Dim beamNames As String: beamNames = ""
+    Dim idx As Long, eleCount As Long: eleCount = elemsCol.Count
+    Dim eleNames As String: eleNames = ""
     Dim totalBarsAdded As Long: totalBarsAdded = 0
 
-    For bIdx = 1 To beamCount
-        Dim bObj As Object: Set bObj = beamsCol(bIdx)
+    For idx = 1 To eleCount
+        Dim bObj As Object: Set bObj = elemsCol(idx)
         Dim elObj As Object: Set elObj = bObj("element")
         Dim barsCol As Collection: Set barsCol = bObj("rebarRows")
 
@@ -265,14 +323,13 @@ Public Sub ScanCadBeamSectionToSheet(Optional ByVal showMsg As Boolean = True)
         Dim bucket As String: bucket = Trim$(CStr(elObj("boqBucket")))
 
         If Len(bld) = 0 Then bld = "MAIN"
-        If Len(grp) = 0 Then grp = "Beam"
-        If Len(grade) = 0 Then grade = "M350"
-        If Len(preset) = 0 Then preset = "BEAM_FULL"
-        If Len(bucket) = 0 Then bucket = "Superstructure"
+        If Len(grp) = 0 Then grp = defGrp
+        If Len(grade) = 0 Then grade = defGrade
+        If Len(preset) = 0 Then preset = defPreset
+        If Len(bucket) = 0 Then bucket = defBucket
         If qtyVal <= 0 Then qtyVal = 1
         If lenM <= 0 Then lenM = 6#
 
-        ' 1. Write or update row in QS_Data
         Dim rData As Long: rData = 0
         Dim lastDataR As Long: lastDataR = modQsData.GetLastQsDataRow(wsData)
         Dim r As Long
@@ -299,20 +356,124 @@ Public Sub ScanCadBeamSectionToSheet(Optional ByVal showMsg As Boolean = True)
         wsData.Cells(rData, 18).Value = preset
         wsData.Cells(rData, 19).Value = bucket
 
-        ' 2. Append or update Rebar Block in QS_RebarConfig with live formulas
         modRebarConfig.AppendOrUpdateRebarBlock wsCfg, eid, barsCol
 
-        If Len(beamNames) > 0 Then beamNames = beamNames & ", "
-        beamNames = beamNames & mk
+        If Len(eleNames) > 0 Then eleNames = eleNames & ", "
+        eleNames = eleNames & mk
         totalBarsAdded = totalBarsAdded + barsCol.Count
-    Next bIdx
+    Next idx
 
     Application.ScreenUpdating = True
     wsCfg.Activate
 
     If showMsg Then
-        modUnicode.MsgBoxU modUnicode.U("\u0110\u00e3 qu\u00e9t v\u00e0 n\u1ea1p th\u00e0nh c\u00f4ng ") & beamCount & _
-            modUnicode.U(" d\u1ea7m CAD (") & beamNames & modUnicode.U(") v\u1edbi ") & totalBarsAdded & _
+        modUnicode.MsgBoxU modUnicode.U("\u0110\u00e3 qu\u00e9t v\u00e0 n\u1ea1p th\u00e0nh c\u00f4ng ") & eleCount & _
+            modUnicode.U(" " & labelUni & " CAD (") & eleNames & modUnicode.U(") v\u1edbi ") & totalBarsAdded & _
             modUnicode.U(" d\u00f2ng th\u00e9p c\u00f4ng th\u1ee9c live sang QS_Data & QS_RebarConfig!"), vbInformation
+    End If
+End Sub
+
+Public Sub ScanCadGeometryTakeoffToSheet(Optional ByVal showMsg As Boolean = True)
+    If Not modUnicode.EnsureActiveWorkbook() Then Exit Sub
+    Dim wb As Workbook: Set wb = ActiveWorkbook
+
+    Dim jsonReq As String
+    jsonReq = "{""host"":""127.0.0.1"",""port"":9877,""unitScaleToM"":0}"
+
+    Dim resJson As String, errMsg As String
+    If Not modEngineBridge.RunEngineCommand("scan_cad_takeoff", jsonReq, resJson, errMsg) Then
+        If showMsg Then modUnicode.MsgBoxU errMsg, vbCritical
+        Exit Sub
+    End If
+
+    Dim root As Object: Set root = modEngineBridge.JsonParseObject(resJson)
+    If root Is Nothing Then Exit Sub
+    If Not root.Exists("data") Then Exit Sub
+
+    Dim dataObj As Object: Set dataObj = root("data")
+    If Not CBool(dataObj("accepted")) Then
+        If showMsg Then modUnicode.MsgBoxU CStr(dataObj("message")), vbExclamation
+        Exit Sub
+    End If
+
+    Dim takeoffObj As Object: Set takeoffObj = dataObj("takeoff")
+    Dim rowsCol As Collection: Set rowsCol = takeoffObj("rows")
+    Dim layersCol As Collection: Set layersCol = takeoffObj("distinctLayers")
+
+    Application.ScreenUpdating = False
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = wb.Worksheets(CAD_PARSED_SHEET)
+    On Error GoTo 0
+    If ws Is Nothing Then
+        Set ws = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
+        ws.Name = CAD_PARSED_SHEET
+    Else
+        ws.Cells.Clear
+    End If
+
+    ws.Cells.Font.Name = "Segoe UI": ws.Cells.Font.Size = 9.5
+    With ws.Range("A1:G1")
+        .Merge
+        .Value = modUnicode.U("\u0110O KH\u1ed0I L\u01af\u1ee2NG H\u00ccNH H\u1eccC AUTOCAD (MCP TAKEOFF)")
+        .Font.Size = 13: .Font.Bold = True: .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = RGB(22, 54, 92): .RowHeight = 28
+    End With
+
+    Dim hdrs As Variant
+    hdrs = Array("Layer", "EntityType", "BlockName", "Count", "Length (m)", "Area (m2)", "DimensionText")
+    Dim c As Long
+    For c = 0 To UBound(hdrs)
+        ws.Cells(3, c + 1).Value = hdrs(c)
+    Next c
+    With ws.Range("A3:G3")
+        .Font.Bold = True: .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = RGB(47, 85, 151): .HorizontalAlignment = xlCenter: .RowHeight = 24
+    End With
+
+    Dim nRows As Long: nRows = rowsCol.Count
+    If nRows > 0 Then
+        Dim arr() As Variant
+        ReDim arr(1 To nRows, 1 To 7)
+        Dim i As Long, it As Object
+        For i = 1 To nRows
+            Set it = rowsCol(i)
+            arr(i, 1) = CStr(it("layer"))
+            arr(i, 2) = CStr(it("entityType"))
+            arr(i, 3) = CStr(it("blockName"))
+            arr(i, 4) = CLng(it("count"))
+            arr(i, 5) = CDbl(it("lengthM"))
+            arr(i, 6) = CDbl(it("areaM2"))
+            arr(i, 7) = CStr(it("dimensionText"))
+        Next i
+        ws.Range(ws.Cells(4, 1), ws.Cells(3 + nRows, 7)).Value2 = arr
+    End If
+
+    ws.Cells(3, 9).Value = "Layer"
+    ws.Cells(3, 10).Value = "Total Count"
+    ws.Cells(3, 11).Value = "Total Length (m)"
+    ws.Cells(3, 12).Value = "Total Area (m2)"
+    With ws.Range("I3:L3")
+        .Font.Bold = True: .Font.Color = RGB(255, 255, 255)
+        .Interior.Color = RGB(56, 87, 35): .HorizontalAlignment = xlCenter: .RowHeight = 24
+    End With
+
+    Dim lastR As Long: lastR = 3 + IIf(nRows > 0, nRows, 1)
+    Dim k As Long
+    For k = 1 To layersCol.Count
+        Dim kr As Long: kr = 3 + k
+        ws.Cells(kr, 9).Value = CStr(layersCol(k))
+        ws.Cells(kr, 10).Formula = "=SUMIF($A$4:$A$" & lastR & ",I" & kr & ",$D$4:$D$" & lastR & ")"
+        ws.Cells(kr, 11).Formula = "=SUMIF($A$4:$A$" & lastR & ",I" & kr & ",$E$4:$E$" & lastR & ")"
+        ws.Cells(kr, 12).Formula = "=SUMIF($A$4:$A$" & lastR & ",I" & kr & ",$F$4:$F$" & lastR & ")"
+        ws.Range("K" & kr & ":L" & kr).NumberFormat = "#,##0.00"
+    Next k
+
+    ws.Columns("A:L").AutoFit
+    ws.Activate
+    Application.ScreenUpdating = True
+
+    If showMsg Then
+        modUnicode.MsgBoxU CStr(dataObj("message")), vbInformation
     End If
 End Sub

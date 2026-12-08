@@ -494,3 +494,129 @@ public sealed class ScanCadBeamResponse
     public string Message { get; set; } = string.Empty;
 }
 
+// Wave 8: Extended AutoCAD MCP RPC & Multi-Element Schedule / Geometry Takeoff Models
+public sealed class CadDrawingInfoDto
+{
+    public string FileName { get; set; } = string.Empty;
+    public string FullPath { get; set; } = string.Empty;
+    public int EntityCount { get; set; }
+    public List<string> Layers { get; set; } = new();
+    public List<string> BlockNames { get; set; } = new();
+}
+
+public sealed class CadInspectedEntityDto
+{
+    public string Handle { get; set; } = string.Empty;
+    public string Type { get; set; } = string.Empty;
+    public string Layer { get; set; } = string.Empty;
+    public double Length { get; set; }
+    public double Area { get; set; }
+    public string Text { get; set; } = string.Empty;
+    public string BlockName { get; set; } = string.Empty;
+    public double[][] Vertices { get; set; } = Array.Empty<double[]>();
+    public CadBoundsDto? Bounds { get; set; }
+    public Dictionary<string, string>? Attributes { get; set; }
+}
+
+public sealed class CadTakeoffLayerSummaryDto
+{
+    public string Layer { get; set; } = string.Empty;
+    public int EntityCount { get; set; }
+    public double TotalLength { get; set; }
+    public double TotalArea { get; set; }
+    public Dictionary<string, int> BlockCounts { get; set; } = new();
+}
+
+public sealed class CadTakeoffSummaryDto
+{
+    public List<CadTakeoffLayerSummaryDto> Layers { get; set; } = new();
+    public double GrandTotalLength { get; set; }
+    public double GrandTotalArea { get; set; }
+}
+
+public sealed class CadScheduleParseRequest
+{
+    public string Building { get; set; } = "MAIN";
+    public string Floor { get; set; } = "TANG1";
+    public double DefaultHeightM { get; set; } = 3.6;
+    public double DefaultLengthM { get; set; } = 6.0;
+    public List<CadEntityItemDto> Entities { get; set; } = new();
+    public List<string> RawTextLines { get; set; } = new();
+}
+
+public sealed class ParsedElementScheduleResultDto
+{
+    public ElementDataDto Element { get; set; } = new();
+    public List<RebarConfigRowDto> RebarRows { get; set; } = new();
+    public Dictionary<string, string> Metadata { get; set; } = new();
+}
+
+public sealed class CadScheduleParseResponse
+{
+    public string ElementCategory { get; set; } = string.Empty;
+    public int ElementCount { get; set; }
+    public List<ParsedElementScheduleResultDto> Elements { get; set; } = new();
+    public List<string> Messages { get; set; } = new();
+}
+
+public sealed class ScanCadScheduleRequest
+{
+    public string Host { get; set; } = "127.0.0.1";
+    public int Port { get; set; } = 9877;
+    public string Building { get; set; } = "MAIN";
+    public string Floor { get; set; } = "TANG1";
+    public double DefaultHeightM { get; set; } = 3.6;
+    public double DefaultLengthM { get; set; } = 6.0;
+}
+
+public sealed class ScanCadScheduleResponse
+{
+    public bool Accepted { get; set; }
+    public string ElementCategory { get; set; } = string.Empty;
+    public int ElementCount { get; set; }
+    public List<ParsedElementScheduleResultDto> Elements { get; set; } = new();
+    public string Message { get; set; } = string.Empty;
+}
+
+public sealed class CadGeometryTakeoffRequest
+{
+    public double UnitScaleToM { get; set; } = 0; // 0 = auto-detect mm vs m
+    public CadTakeoffSummaryDto? Summary { get; set; }
+    public List<CadInspectedEntityDto> Entities { get; set; } = new();
+}
+
+public sealed class CadGeometryTakeoffRowDto
+{
+    public string Layer { get; set; } = string.Empty;
+    public string EntityType { get; set; } = string.Empty;
+    public string BlockName { get; set; } = string.Empty;
+    public int Count { get; set; }
+    public double LengthM { get; set; }
+    public double AreaM2 { get; set; }
+    public string DimensionText { get; set; } = string.Empty;
+}
+
+public sealed class CadGeometryTakeoffResponse
+{
+    public int RowCount { get; set; }
+    public double TotalLengthM { get; set; }
+    public double TotalAreaM2 { get; set; }
+    public List<string> DistinctLayers { get; set; } = new();
+    public List<CadGeometryTakeoffRowDto> Rows { get; set; } = new();
+    public List<string> Messages { get; set; } = new();
+}
+
+public sealed class ScanCadTakeoffRequest
+{
+    public string Host { get; set; } = "127.0.0.1";
+    public int Port { get; set; } = 9877;
+    public double UnitScaleToM { get; set; } = 0;
+}
+
+public sealed class ScanCadTakeoffResponse
+{
+    public bool Accepted { get; set; }
+    public CadGeometryTakeoffResponse Takeoff { get; set; } = new();
+    public string Message { get; set; } = string.Empty;
+}
+

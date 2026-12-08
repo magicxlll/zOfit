@@ -183,17 +183,19 @@ Bảng được cố định tiêu đề ở **Dòng 4** & **Cột D** (`Freeze 
 
 ---
 
-## 8. Quét Mặt Cắt Dầm Trực Tiếp Từ AutoCAD (MCP Live — v3.2+)
+## 8. Quét Cấu Kiện & Đo Hình Học Trực Tiếp Từ AutoCAD (MCP Live — v3.2 → v3.4)
 
-Tính năng **`Quét Dầm CAD (MCP)`** kết nối trực tiếp 100% cục bộ với AutoCAD qua cổng TCP `127.0.0.1:9877` (không gửi dữ liệu ra mạng / không phụ thuộc AI đám mây):
+Menu **`Quét CAD (MCP)`** (Nhóm `CAD Parser & Công cụ QS`) kết nối trực tiếp 100% cục bộ với AutoCAD qua cổng TCP `127.0.0.1:9877` (không gửi dữ liệu ra mạng / không phụ thuộc AI đám mây):
 
 1. **Điều kiện trước khi quét**:
-   - Mở bản vẽ kết cấu trong AutoCAD có MCP Bridge lắng nghe ở cổng `9877`.
-   - Dùng chuột **quét chọn trực tiếp** bảng thống kê mặt cắt dầm trong AutoCAD (hỗ trợ cả font **TCVN3 `.VnTime`/`.VnArial`** lẫn Unicode).
-2. **Thao tác trong Excel**:
-   - Vào Tab **`zOfit QS Pro` → Nhóm `CAD Parser & Công cụ QS` → bấm `Quét Dầm CAD (MCP)`**.
-   - Cửa sổ **Bảng Vẽ & Nhập Thép Trực Quan** mở ra với mặt cắt 3 vùng (**Gối Trái – Giữa Nhịp – Gối Phải**), tự nhận diện thép chủ `T1/B1` (`D07`), gia cường gối (`D06`), đai ngoài (`D39`), đai lồng C-tie (`D24`) đa nhánh, thép giá/bên (`D01`).
-   - Kiểm tra/chỉnh sửa nếu cần rồi bấm **`✓ Đồng ý & Ghi vào Bảng Data`** → tự ghi vào `QS_Data` và `QS_RebarConfig` bằng công thức Excel sống.
+   - Mở bản vẽ kết cấu/kiến trúc/hạ tầng trong AutoCAD có MCP Bridge lắng nghe ở cổng `9877`.
+   - Dùng chuột **quét chọn trực tiếp** đối tượng hoặc bảng thống kê trong AutoCAD (hỗ trợ cả font **TCVN3 `.VnTime`/`.VnArial`** lẫn Unicode).
+2. **5 chế độ quét trên Ribbon `Quét CAD (MCP)`**:
+   - **`1. Quét Dầm CAD (MCP)`**: Đọc mặt cắt dầm 3 vùng (Gối Trái – Giữa Nhịp – Gối Phải), mở Bảng Vẽ Trực Quan 3 vùng trước khi ghi vào `QS_Data` & `QS_RebarConfig`.
+   - **`2. Quét Cột CAD (MCP)`**: Đọc bảng thống kê cột (`Mark`, `b×h`, chiều cao, thép chủ nhóm A/B nối sole, đai vùng nối/vùng giữa, đai C) → `QS_Data` & `QS_RebarConfig`.
+   - **`3. Quét Móng / Đài cọc CAD (MCP)`**: Đọc bảng móng (`L×W×H`, thép đáy/mặt trên X-Y) → `QS_Data` & `QS_RebarConfig`.
+   - **`4. Quét Vách / Bể / Sàn CAD (MCP)`**: Đọc bảng vách 2 mặt + đai C hoặc sàn 2 lớp + thép mũ gối + chân chó → `QS_Data` & `QS_RebarConfig`.
+   - **`5. Đo Pline / Area / Dim / Block (MCP)`**: Gọi `measure_and_takeoff` + `inspect_entities` trên các `LWPOLYLINE`, `HATCH`, `DIMENSION`, `INSERT` đang chọn, tự quy đổi `mm → m` và ghi bảng tổng hợp `SUMIF` theo Layer sang `QS_CAD_Parsed`.
 3. **Xử lý lỗi thường gặp**:
-   - *"Chưa có đối tượng nào được chọn trên AutoCAD"*: Bạn chưa bôi đen bảng dầm trong AutoCAD (hệ thống chủ đích **không** tự quét mù toàn bản vẽ để tránh nhận nhầm đối tượng).
+   - *"Chưa có đối tượng nào được chọn trên AutoCAD"*: Bạn chưa bôi đen đối tượng trong AutoCAD (hệ thống chủ đích **không** tự quét mù toàn bản vẽ để tránh nhận nhầm).
    - *"Không thể kết nối AutoCAD tại 127.0.0.1:9877"*: Kiểm tra AutoCAD và plugin/MCP Bridge cục bộ đã bật cổng `9877` chưa.

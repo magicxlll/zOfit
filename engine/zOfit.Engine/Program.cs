@@ -275,9 +275,132 @@ public static class Program
                 });
             }
 
+            case "parse_column_schedule":
+                return RunScheduleParse(new CadColumnScheduleParser(), "parse_column_schedule", inputJson);
+
+            case "scan_cad_column":
+                return RunScheduleScan(new CadColumnScheduleParser(), "scan_cad_column", "cột", inputJson);
+
+            case "parse_footing_schedule":
+                return RunScheduleParse(new CadFootingScheduleParser(), "parse_footing_schedule", inputJson);
+
+            case "scan_cad_footing":
+                return RunScheduleScan(new CadFootingScheduleParser(), "scan_cad_footing", "móng/đài cọc", inputJson);
+
+            case "parse_wall_slab_schedule":
+                return RunScheduleParse(new CadWallSlabParser(), "parse_wall_slab_schedule", inputJson);
+
+            case "scan_cad_wall_slab":
+                return RunScheduleScan(new CadWallSlabParser(), "scan_cad_wall_slab", "vách/bể/sàn", inputJson);
+
+            case "parse_cad_takeoff":
+            {
+                var req = JsonSerializer.Deserialize<CadGeometryTakeoffRequest>(inputJson, JsonOpts)
+                          ?? throw new InvalidOperationException("Invalid CadGeometryTakeoffRequest JSON.");
+                var data = new CadGeometryTakeoffService().BuildTakeoff(req);
+                return Ok("parse_cad_takeoff", $"Takeoff {data.RowCount} groups (L={data.TotalLengthM:0.##}m, S={data.TotalAreaM2:0.##}m2).", data);
+            }
+
+            case "scan_cad_takeoff":
+            {
+                var req = JsonSerializer.Deserialize<ScanCadTakeoffRequest>(inputJson, JsonOpts)
+                          ?? throw new InvalidOperationException("Invalid ScanCadTakeoffRequest JSON.");
+                var mcpClient = new AutoCadMcpClient(req.Host, req.Port);
+                List<CadEntityItemDto> sel;
+                try
+                {
+                    sel = mcpClient.GetSelectionAsync().GetAwaiter().GetResult();
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationException($"Không thể kết nối AutoCAD tại {req.Host}:{req.Port}. Hãy mở AutoCAD và kiểm tra cổng 9877: {ex.Message}");
+                }
+
+                if (sel == null || sel.Count == 0)
+                {
+                    return Ok("scan_cad_takeoff", "Chưa có đối tượng nào được chọn trên AutoCAD.", new ScanCadTakeoffResponse
+                    {
+                        Accepted = false,
+                        Message = "Chưa có đối tượng nào được chọn trên AutoCAD! Hãy chọn Pline/Hatch/Dimension/Block cần đo trước khi quét."
+                    });
+                }
+
+                var handles = sel.Select(s => s.Handle).Where(h => !string.IsNullOrWhiteSpace(h)).ToList();
+                var inspected = handles.Count > 0
+                    ? mcpClient.InspectEntitiesAsync(handles).GetAwaiter().GetResult()
+                    : new List<CadInspectedEntityDto>();
+                var summary = mcpClient.MeasureAndTakeoffAsync(handles).GetAwaiter().GetResult();
+                var takeoff = new CadGeometryTakeoffService().BuildTakeoff(new CadGeometryTakeoffRequest
+                {
+                    UnitScaleToM = req.UnitScaleToM,
+                    Summary = summary,
+                    Entities = inspected
+                });
+                return Ok("scan_cad_takeoff", $"Đã đo {takeoff.RowCount} nhóm đối tượng CAD.", new ScanCadTakeoffResponse
+                {
+                    Accepted = takeoff.RowCount > 0,
+                    Takeoff = takeoff,
+                    Message = takeoff.Messages.FirstOrDefault() ?? "Hoàn tất đo hình học CAD."
+                });
+            }
+
             default:
                 throw new InvalidOperationException($"Unknown command: {cmd}");
         }
+    }
+
+    private static string RunScheduleParse(ICadScheduleParser parser, string cmdName, string inputJson)
+    {
+        var req = JsonSerializer.Deserialize<CadScheduleParseRequest>(inputJson, JsonOpts)
+                  ?? throw new InvalidOperationException($"Invalid {cmdName} request JSON.");
+        var data = parser.Parse(req);
+        return Ok(cmdName, $"Parsed {data.ElementCount} {parser.Category} element(s).", data);
+    }
+
+    private static string RunScheduleScan(ICadScheduleParser parser, string cmdName, string labelVi, string inputJson)
+    {
+        var req = JsonSerializer.Deserialize<ScanCadScheduleRequest>(inputJson, JsonOpts)
+                  ?? throw new InvalidOperationException($"Invalid {cmdName} request JSON.");
+
+        var mcpClient = new AutoCadMcpClient(req.Host, req.Port);
+        List<CadEntityItemDto> entities;
+        try
+        {
+            entities = mcpClient.GetSelectionAsync().GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Không thể kết nối AutoCAD tại {req.Host}:{req.Port}. Hãy mở AutoCAD và kiểm tra cổng 9877: {ex.Message}");
+        }
+
+        if (entities == null || entities.Count == 0)
+        {
+            return Ok(cmdName, "Chưa có đối tượng nào được chọn trên AutoCAD.", new ScanCadScheduleResponse
+            {
+                Accepted = false,
+                ElementCategory = parser.Category,
+                ElementCount = 0,
+                Message = $"Chưa có đối tượng nào được chọn trên AutoCAD! Hãy bôi đen bảng {labelVi} trước khi quét."
+            });
+        }
+
+        var parsed = parser.Parse(new CadScheduleParseRequest
+        {
+            Building = req.Building,
+            Floor = req.Floor,
+            DefaultHeightM = req.DefaultHeightM,
+            DefaultLengthM = req.DefaultLengthM,
+            Entities = entities
+        });
+
+        return Ok(cmdName, parsed.ElementCount > 0 ? $"Đã nhận diện {parsed.ElementCount} {labelVi}." : $"Không nhận diện được bảng {labelVi}.", new ScanCadScheduleResponse
+        {
+            Accepted = parsed.ElementCount > 0,
+            ElementCategory = parsed.ElementCategory,
+            ElementCount = parsed.ElementCount,
+            Elements = parsed.Elements,
+            Message = parsed.Messages.FirstOrDefault() ?? string.Empty
+        });
     }
 
     public static string GetAppVersion()

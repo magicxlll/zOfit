@@ -28,13 +28,7 @@ public sealed partial class CadBeamSectionParser
     public CadBeamSectionParseResponse Parse(CadBeamSectionParseRequest req)
     {
         var resp = new CadBeamSectionParseResponse();
-        var rawEntities = req.Entities ?? new List<CadEntityItemDto>();
-
-        // Normalize text in all entities using TCVN3 converter
-        foreach (var e in rawEntities)
-        {
-            e.Text = Tcvn3Converter.ToUnicode(e.Text).Trim();
-        }
+        var rawEntities = CadTableGridExtractor.NormalizeEntities(req.Entities);
 
         // 1. Detect Beam Names and Dimensions
         var detectedBeams = new List<(string name, double b, double h, double elev)>();
@@ -138,25 +132,11 @@ public sealed partial class CadBeamSectionParser
             }
         }
 
-        // Parse rebar rows by finding text items
-        var textEntities = rawEntities
-            .Where(e => !string.IsNullOrWhiteSpace(e.Text) && e.Position.Length >= 2)
-            .OrderByDescending(e => e.Position[1]) // top to bottom
-            .ToList();
-
         // Group rows by approximate Y (within 50 units in CAD coords)
-        var rowGroups = new List<List<CadEntityItemDto>>();
-        foreach (var t in textEntities)
-        {
-            var grp = rowGroups.FirstOrDefault(g => Math.Abs(g[0].Position[1] - t.Position[1]) < 50.0);
-            if (grp != null) grp.Add(t);
-            else rowGroups.Add(new List<CadEntityItemDto> { t });
-        }
+        var rowGroups = CadTableGridExtractor.GroupRowsByY(rawEntities, 50.0);
 
         foreach (var grp in rowGroups)
         {
-            // Sort items in this row from left to right (by X)
-            grp.Sort((a, b) => a.Position[0].CompareTo(b.Position[0]));
             string rowHeader = grp[0].Text.ToUpperInvariant();
 
             if (rowHeader.Contains("THÉP TRÊN") || rowHeader.Contains("TOP BAR"))

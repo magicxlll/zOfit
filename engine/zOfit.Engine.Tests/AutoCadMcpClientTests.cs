@@ -141,4 +141,27 @@ public class AutoCadMcpClientTests
         var res = AutoCadMcpClient.ParseEntityItems("""{"status":"ok","count":0}""");
         Assert.Empty(res);
     }
+
+    [Fact]
+    public void ParseExtendedRpcs_DrawingInfoInspectAndTakeoff_ParseCleanly()
+    {
+        string infoJson = """{"fileName":"S05.dwg","fullPath":"S05.dwg","entityCount":420,"layers":["0","STR_BEAM","STR_COL"],"blockDefinitions":["HA-COL"]}""";
+        var info = AutoCadMcpClient.ParseDrawingInfo(infoJson);
+        Assert.Equal("S05.dwg", info.FileName);
+        Assert.Equal(420, info.EntityCount);
+        Assert.Contains("STR_COL", info.Layers);
+        Assert.Contains("HA-COL", info.BlockNames);
+
+        string inspectJson = """{"entities":[{"handle":"A1","type":"LWPOLYLINE","layer":"WALL","length":12500.0,"area":0.0},{"handle":"B2","type":"HATCH","layer":"SLAB","length":0.0,"area":24000000.0}]}""";
+        var inspected = AutoCadMcpClient.ParseInspectedEntities(inspectJson);
+        Assert.Equal(2, inspected.Count);
+        Assert.Equal(12500.0, inspected[0].Length);
+        Assert.Equal(24000000.0, inspected[1].Area);
+
+        string takeoffJson = """{"layers":[{"layer":"WALL","entityCount":3,"totalLength":36000.0,"totalArea":0.0,"blockCounts":{"DOOR":2}}]}""";
+        var takeoff = AutoCadMcpClient.ParseTakeoffSummary(takeoffJson);
+        Assert.Single(takeoff.Layers);
+        Assert.Equal(36000.0, takeoff.GrandTotalLength);
+        Assert.Equal(2, takeoff.Layers[0].BlockCounts["DOOR"]);
+    }
 }

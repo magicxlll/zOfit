@@ -70,3 +70,7 @@
 - Xóa toàn bộ đường dẫn cứng khỏi 7 script `build/*.ps1` và `install_addin.bat` (`$PSScriptRoot`, `%~dp0`, `--dry-run`, `--silent`).
 - Ban hành `CONSTRAINTS.md` + `build/verify_all.ps1`, bổ sung kiểm tra `VERSION` trong `scripts/check_memory_health.py`, nâng cấp `build/build_release.ps1` chạy `verify_all.ps1` + `test_golden_bhflex.ps1`.
 - Gia cố `AutoCadMcpClient` (ném `InvalidDataException` khi JSON malformed thay vì `catch {}`), bổ sung `AutoCadMcpClientTests.cs` & `RebarParamCalculatorTests.cs`, đồng bộ `docs/spec.md` & `docs/HUONG_DAN_QS_REBARCONFIG.md`.
+
+### BƯỚC 12 (`S13`, `2026-12-08`) — Wave 8: AutoCAD MCP Expansion (`v3.4.0` / `CP-8`)
+- Mở rộng `AutoCadMcpClient` hỗ trợ đủ 5 RPC TCP `9877` (`get_drawing_info`, `get_selection`, `query_entities`, `inspect_entities`, `measure_and_takeoff`) và tách `CadTableGridExtractor` dùng chung.
+- Triển khai `CadColumnScheduleParser`, `CadFootingScheduleParser`, `CadWallSlabParser`, `CadGeometryTakeoffService` kèm 8 lệnh CLI (`parse_*` / `scan_cad_*`) và menu Ribbon hợp nhất `Quét CAD (MCP)` 5 chế độ (Pure-ASCII VBA).

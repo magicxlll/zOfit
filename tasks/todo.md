@@ -170,7 +170,7 @@
 | Wave | Phiên bản | Mục tiêu | Số Task | Tiến độ | Trạng thái |
 |---|---|---|---:|---:|---|
 | **Wave 7** *(Prerequisite)* | `v3.3.0` | Ổn định Nền tảng, SSOT Version, Portable Build, `CONSTRAINTS.md`, Hardening MCP/xUnit | 6 | 6/6 | ✅ Hoàn tất (`CP-7`) |
-| **Wave 8** | `v3.4.0` | Mở rộng AutoCAD MCP (Cột, Móng, Vách/Sàn, Đo Pline/Area/Dim) | 7 | 0/7 | ⏳ Sau `CP-7` |
+| **Wave 8** | `v3.4.0` | Mở rộng AutoCAD MCP (Cột, Móng, Vách/Sàn, Đo Pline/Area/Dim) | 7 | 7/7 | ✅ Hoàn tất (`CP-8`) |
 | **Wave 9** | `v3.5.0` | Code Signing, Release Manifest + `.sha256`, `install_addin.bat` Test & Bộ mẫu `MANUAL` `DxRxC` | 4 | 0/4 | ⏳ Sau `CP-7` |
 | **Wave 10** *(Opt-In)* | `v4.0.0` | Dual-Channel OTA & Hardware Activation `ZAPP-ACT v2.0` (`app_id=zofit`) | 4 | 0/4 | ⏳ Sau `CP-9` |
 
@@ -183,13 +183,13 @@
 - [x] `W7-T06`: Nâng cấp `build_release.ps1` & vượt cổng Checkpoint `CP-7`
 
 ## Wave 8 (`v3.4.0`) — AutoCAD MCP Expansion
-- [ ] `W8-T01`: Mở rộng `AutoCadMcpClient` đủ 5 RPC TCP `9877` & tách `CadTableGridExtractor` dùng chung
-- [ ] `W8-T02`: Parser Bảng Cột (`CadColumnScheduleParser` + `scan_cad_column`)
-- [ ] `W8-T03`: Parser Bảng Móng / Đài cọc (`CadFootingScheduleParser` + `scan_cad_footing`)
-- [ ] `W8-T04`: Parser Bảng Vách / Bể & Sàn (`CadWallSlabParser` + `scan_cad_wall_slab`)
-- [ ] `W8-T05`: Dịch vụ Đo Hình học Trực tiếp `LWPOLYLINE`/`HATCH`/`DIMENSION`/`INSERT` (`CadGeometryTakeoffService` + `scan_cad_takeoff`)
-- [ ] `W8-T06`: Tích hợp Menu `Quét CAD (MCP)` trên `customUI14.xml` & Pure-ASCII VBA (`modRibbon.bas`, `modCadParser.bas`)
-- [ ] `W8-T07`: Kiểm thử E2E & Đóng gói Checkpoint `CP-8` (`v3.4.0`)
+- [x] `W8-T01`: Mở rộng `AutoCadMcpClient` đủ 5 RPC TCP `9877` & tách `CadTableGridExtractor` dùng chung
+- [x] `W8-T02`: Parser Bảng Cột (`CadColumnScheduleParser` + `scan_cad_column`)
+- [x] `W8-T03`: Parser Bảng Móng / Đài cọc (`CadFootingScheduleParser` + `scan_cad_footing`)
+- [x] `W8-T04`: Parser Bảng Vách / Bể & Sàn (`CadWallSlabParser` + `scan_cad_wall_slab`)
+- [x] `W8-T05`: Dịch vụ Đo Hình học Trực tiếp `LWPOLYLINE`/`HATCH`/`DIMENSION`/`INSERT` (`CadGeometryTakeoffService` + `scan_cad_takeoff`)
+- [x] `W8-T06`: Tích hợp Menu `Quét CAD (MCP)` trên `customUI14.xml` & Pure-ASCII VBA (`modRibbon.bas`, `modCadParser.bas`)
+- [x] `W8-T07`: Kiểm thử E2E & Đóng gói Checkpoint `CP-8` (`v3.4.0`)
 
 ## Wave 9 (`v3.5.0`) — Trusted Packaging & Manual Boundary Toolkit
 - [ ] `W9-T01`: Tạo `build/sign_artifacts.ps1` (Authenticode SHA-256 + RFC3161 Timestamp, `-RequireSigning`)

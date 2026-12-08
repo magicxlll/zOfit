@@ -39,3 +39,8 @@
 - **Bối cảnh:** Chuỗi phiên bản từng bị lặp cứng ở nhiều nơi (`Program.cs`, `InstallService.cs`, `MainForm.cs`, `modRibbon.bas`, `build_release.ps1`) gây lệch phiên bản khi nâng cấp (`2.1.0` vs `3.2.0`).
 - **Quyết định:** Đặt tệp `VERSION` duy nhất ở thư mục gốc; `Directory.Build.props` tự động nạp vào toàn bộ dự án `.NET 8`, `build/build_xlam.ps1` sinh module `modVersion` cho VBA, `build/*.ps1` dùng `$PSScriptRoot` (0 đường dẫn cứng), và `scripts/check_memory_health.py` kiểm định đồng bộ với `PROJECT_MEMORY.md`.
 - **Tệp tham chiếu:** `VERSION`, `Directory.Build.props`, `build/verify_all.ps1`, `build/build_xlam.ps1`, `scripts/check_memory_health.py`.
+
+## ADR-07: Shared Coordinate-Grid Extractor & `ICadScheduleParser` cho AutoCAD MCP
+- **Bối cảnh:** Mở rộng AutoCAD MCP từ Dầm sang Cột, Móng, Vách/Sàn và Đo hình học trực tiếp nếu mỗi parser tự viết lại logic chuẩn hóa TCVN3 và gom tọa độ X/Y sẽ gây trùng lặp và dễ lệch hành vi.
+- **Quyết định:** Tách logic chuẩn hóa TCVN3, gom hàng theo Y (`GroupRowsByY`) và ánh xạ cột theo từ khóa (`DetectColumnAnchors`, `AssignRowToColumns`) sang `CadTableGridExtractor` + giao diện `ICadScheduleParser`; mở rộng `AutoCadMcpClient` đủ 5 RPC TCP `9877` (`get_drawing_info`, `get_selection`, `query_entities`, `inspect_entities`, `measure_and_takeoff`) nhưng luôn giữ nguyên tắc bắt buộc có selection từ người dùng (không fallback quét mù).
+- **Tệp tham chiếu:** `engine/zOfit.Engine/Parsers/CadTableGridExtractor.cs`, `engine/zOfit.Engine/Parsers/AutoCadMcpClient.cs`, `engine/zOfit.Engine/Parsers/CadColumnScheduleParser.cs`, `engine/zOfit.Engine/Parsers/CadFootingScheduleParser.cs`, `engine/zOfit.Engine/Parsers/CadWallSlabParser.cs`, `engine/zOfit.Engine/Parsers/CadGeometryTakeoffService.cs`.
