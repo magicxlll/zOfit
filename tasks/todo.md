@@ -171,7 +171,7 @@
 |---|---|---|---:|---:|---|
 | **Wave 7** *(Prerequisite)* | `v3.3.0` | Ổn định Nền tảng, SSOT Version, Portable Build, `CONSTRAINTS.md`, Hardening MCP/xUnit | 6 | 6/6 | ✅ Hoàn tất (`CP-7`) |
 | **Wave 8** | `v3.4.0` | Mở rộng AutoCAD MCP (Cột, Móng, Vách/Sàn, Đo Pline/Area/Dim) | 7 | 7/7 | ✅ Hoàn tất (`CP-8`) |
-| **Wave 9** | `v3.5.0` | Code Signing, Release Manifest + `.sha256`, `install_addin.bat` Test & Bộ mẫu `MANUAL` `DxRxC` | 4 | 0/4 | ⏳ Sau `CP-7` |
+| **Wave 9** | `v3.5.0` | Code Signing, Release Manifest + `.sha256`, `install_addin.bat` Test & Bộ mẫu `MANUAL` `DxRxC` | 4 | 4/4 | ✅ Hoàn tất (`CP-9`) |
 | **Wave 10** *(Opt-In)* | `v4.0.0` | Dual-Channel OTA & Hardware Activation `ZAPP-ACT v2.0` (`app_id=zofit`) | 4 | 0/4 | ⏳ Sau `CP-9` |
 
 ## Wave 7 (`v3.3.0`) — Foundation Stabilization *(Bắt buộc đi trước)*
@@ -192,10 +192,10 @@
 - [x] `W8-T07`: Kiểm thử E2E & Đóng gói Checkpoint `CP-8` (`v3.4.0`)
 
 ## Wave 9 (`v3.5.0`) — Trusted Packaging & Manual Boundary Toolkit
-- [ ] `W9-T01`: Tạo `build/sign_artifacts.ps1` (Authenticode SHA-256 + RFC3161 Timestamp, `-RequireSigning`)
-- [ ] `W9-T02`: Sinh `release-manifest.json` + `.sha256` & kiểm chứng `install_addin.bat` offline fallback
-- [ ] `W9-T03`: Chuẩn hóa `docs/HUONG_DAN_MANUAL_DXRXC.md` & mẫu chèn nhanh `MANUAL` `DxRxC`
-- [ ] `W9-T04`: Kiểm thử & Đóng gói Checkpoint `CP-9` (`v3.5.0`)
+- [x] `W9-T01`: Tạo `build/sign_artifacts.ps1` (Authenticode SHA-256 + RFC3161 Timestamp, `-RequireSigning`)
+- [x] `W9-T02`: Sinh `release-manifest.json` + `.sha256` & kiểm chứng `install_addin.bat` offline fallback
+- [x] `W9-T03`: Chuẩn hóa `docs/HUONG_DAN_MANUAL_DXRXC.md` & mẫu chèn nhanh `MANUAL` `DxRxC`
+- [x] `W9-T04`: Kiểm thử & Đóng gói Checkpoint `CP-9` (`v3.5.0`)
 
 ## Wave 10 (`v4.0.0`, Opt-In) — zApp Ecosystem Distribution
 - [ ] `W10-T01`: Cờ cấu hình `OfflineOnly` mặc định & `UpdateCheckService` (HTTPS allowlist, SHA-256 64-hex, Anti-Loop)

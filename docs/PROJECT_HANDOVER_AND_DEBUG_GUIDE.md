@@ -34,10 +34,16 @@
   powershell -ExecutionPolicy Bypass -File build/test_v2_e2e.ps1
   powershell -ExecutionPolicy Bypass -File build/test_golden_bhflex.ps1
   ```
-- **Đóng gói Phát hành Đầy đủ (`zofit-engine.exe` + `.xlam` + `zOfit_QS_Pro_Setup.exe`)**:
+- **Đóng gói Phát hành Đầy đủ (`zofit-engine.exe` + `.xlam` + `zOfit_QS_Pro_Setup.exe` + `release-manifest.json` + `.sha256`)**:
   ```powershell
   powershell -ExecutionPolicy Bypass -File build/build_release.ps1
   ```
+- **Kiểm thử Bộ cài Offline (`install_addin.bat`) & Ký số Authenticode (`sign_artifacts.ps1`)**:
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File build/test_install_bat.ps1
+  powershell -ExecutionPolicy Bypass -File build/build_release.ps1 -SignCertThumbprint "<THUMBPRINT>" -RequireSigning
+  ```
+  *(Khi bật `-RequireSigning` mà chưa cấu hình chứng thư trong env/param hoặc `$HOME\.zapp-secrets\zofit\codesign.pfx`, script sẽ từ chối fail-closed.)*
 
 ## 3. Ghi chú Debug Cục Bộ (AutoCAD MCP, VBA & Excel Locale)
 - **AutoCAD MCP Live (TCP `9877`)**: Engine kết nối trực tiếp vào AutoCAD đang mở ở `localhost:9877` (100% cục bộ, không gọi mạng hay Cloud AI). Khi test parser bảng dầm, kiểm tra lệnh `--cmd parse_beam_section` hoặc `--cmd scan_cad_beam`. Cần chọn đối tượng CAD trước khi quét (không dùng fallback quét mù).

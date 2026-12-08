@@ -47,4 +47,39 @@ public class SyncEngineTests
         Assert.Equal(1, tkt.PreservedManualCount);
         Assert.Contains(tkt.Rows, r => r.RowKind == "MANUAL" && r.Values[1]?.ToString() == "Manual Anchor Plate Bar");
     }
+
+    [Fact]
+    public void Preserves_All_Four_Manual_DxRxC_Section_Categories_With_Live_Formulas()
+    {
+        var req = new GenerateStructureRequest
+        {
+            TargetBuilding = "MAIN",
+            Spec = new ProjectSpecDto(),
+            Elements = new List<ElementDataDto>
+            {
+                new()
+                {
+                    DataRow = 5, ElementId = "MAIN-COL-C1", Building = "MAIN", Group = "Column", Mark = "C1",
+                    Description = "Column C1", Qty = 4, LengthM = 0.4, WidthM = 0.4, HeightM = 3.6,
+                    IsBuried = "N", RebarTemplate = "COL_STD", MainXDia = 20, MainXSpec = "8", BoqBucket = "Superstructure"
+                }
+            },
+            ExistingDetailRows = new List<ExistingDetailRowDto>
+            {
+                new() { RowIndex = 10, Code = "MAN-SOIL", Description = "San nen Civil 3D", Unit = "m3", NoExpr = "1", LExpr = "10", WExpr = "5", HExpr = "0.5", QtyExpr = "=PRODUCT(E10:K10)", TagId = "MANUAL", SectionKey = "SOIL_EXC" },
+                new() { RowIndex = 11, Code = "MAN-SUB", Description = "Ho thang di hinh", Unit = "m3", NoExpr = "1", LExpr = "2.5", WExpr = "1.8", HExpr = "0.5", QtyExpr = "=PRODUCT(E11:K11)", TagId = "MANUAL", SectionKey = "CONC_SUB" },
+                new() { RowIndex = 12, Code = "MAN-SUP", Description = "Lam chan nang", Unit = "m3", NoExpr = "2", LExpr = "3", WExpr = "0.4", HExpr = "0.3", QtyExpr = "=PRODUCT(E12:K12)", TagId = "MANUAL", SectionKey = "CONC_SUP" },
+                new() { RowIndex = 13, Code = "MAN-LAND", Description = "Cay xanh san vuon", Unit = "m2", NoExpr = "1", LExpr = "10", WExpr = "4", HExpr = "1", QtyExpr = "=PRODUCT(E13:K13)", TagId = "MANUAL", SectionKey = "CONC_MISC" }
+            }
+        };
+
+        var res = new SyncEngine().GenerateAndSync(req);
+        var det = Assert.Single(res.DetailSheets);
+
+        Assert.Equal(4, det.PreservedManualCount);
+        Assert.Contains(det.Rows, r => r.RowKind == "MANUAL" && r.SectionKey == "SOIL_EXC" && r.Values[1]?.ToString() == "San nen Civil 3D");
+        Assert.Contains(det.Rows, r => r.RowKind == "MANUAL" && r.SectionKey == "CONC_SUB" && r.Values[1]?.ToString() == "Ho thang di hinh");
+        Assert.Contains(det.Rows, r => r.RowKind == "MANUAL" && r.SectionKey == "CONC_SUP" && r.Values[1]?.ToString() == "Lam chan nang");
+        Assert.Contains(det.Rows, r => r.RowKind == "MANUAL" && r.SectionKey == "CONC_MISC" && r.Values[1]?.ToString() == "Cay xanh san vuon");
+    }
 }

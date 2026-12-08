@@ -61,6 +61,14 @@ Public Sub Ribbon_OnAction(ByVal control As IRibbonControl)
             modQsGenerator.GenerateOrSyncAllStructure True
         Case "btnMarkManual"
             modQsGenerator.MarkSelectedRowAsManual
+        Case "btnManualEarthwork"
+            modQsGenerator.InsertManualDxRxCTemplate "EARTHWORK"
+        Case "btnManualLandscape"
+            modQsGenerator.InsertManualDxRxCTemplate "LANDSCAPE"
+        Case "btnManualIrregular"
+            modQsGenerator.InsertManualDxRxCTemplate "IRREGULAR_SUB"
+        Case "btnManualArchDetail"
+            modQsGenerator.InsertManualDxRxCTemplate "ARCH_DETAIL"
         Case "btnScanCadBeam"
             modCadParser.ScanCadBeamSectionToSheet
         Case "btnScanCadColumn"

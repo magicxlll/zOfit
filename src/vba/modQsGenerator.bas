@@ -480,3 +480,52 @@ Public Sub MarkSelectedRowAsManual()
         modUnicode.MsgBoxU modUnicode.U("Vui l\u00f2ng \u0111\u1ee9ng trong sheet *_Detail ho\u1eb7c TKT_* \u0111\u1ec3 \u0111\u00e1nh d\u1ea5u MANUAL."), vbExclamation
     End If
 End Sub
+
+Public Sub InsertManualDxRxCTemplate(ByVal templateKey As String)
+    If Not modUnicode.EnsureActiveWorkbook() Then Exit Sub
+    Dim ws As Worksheet: Set ws = ActiveSheet
+    If Right$(ws.Name, 7) <> "_Detail" Then
+        modUnicode.MsgBoxU modUnicode.U("Vui l\u00f2ng m\u1edf sheet *_Detail \u0111\u1ec3 ch\u00e8n m\u1eabu MANUAL DxRxC."), vbExclamation
+        Exit Sub
+    End If
+
+    Dim secKey As String, code As String, desc As String, unitStr As String
+    Dim dL As Double, dW As Double, dH As Double
+    Select Case UCase$(Trim$(templateKey))
+        Case "EARTHWORK"
+            secKey = "SOIL_EXC": code = "MAN-SOIL": unitStr = "m3": dL = 10: dW = 5: dH = 0.5
+            desc = modUnicode.U("San n\u1ec1n / \u0110\u00e0o \u0111\u1eafp Civil 3D (Th\u1ee7 c\u00f4ng DxRxC)")
+        Case "LANDSCAPE"
+            secKey = "CONC_MISC": code = "MAN-LAND": unitStr = "m2": dL = 10: dW = 4: dH = 1
+            desc = modUnicode.U("C\u1ea3nh quan / C\u00e2y xanh / S\u00e2n v\u01b0\u1eddn (Th\u1ee7 c\u00f4ng DxRxC)")
+        Case "IRREGULAR_SUB"
+            secKey = "CONC_SUB": code = "MAN-SUB": unitStr = "m3": dL = 2.5: dW = 1.8: dH = 0.5
+            desc = modUnicode.U("C\u1ea5u ki\u1ec7n d\u1ecb h\u00ecnh ng\u1ea7m / H\u1ed1 thang (Th\u1ee7 c\u00f4ng DxRxC)")
+        Case Else
+            secKey = "CONC_SUP": code = "MAN-SUP": unitStr = "m3": dL = 3: dW = 0.4: dH = 0.3
+            desc = modUnicode.U("Chi ti\u1ebft ki\u1ebfn tr\u00fac / BT ph\u1ee5 th\u00e2n (Th\u1ee7 c\u00f4ng DxRxC)")
+    End Select
+
+    Dim r As Long
+    r = ActiveCell.Row + 1
+    If r < 7 Then r = 7
+    ws.Rows(r).Insert Shift:=xlDown
+    ws.Cells(r, 1).Value = code
+    ws.Cells(r, 2).Value = desc
+    ws.Cells(r, 3).Value = unitStr
+    ws.Cells(r, 4).Value = "MANUAL"
+    ws.Cells(r, 5).Value = 1
+    ws.Cells(r, 6).Value = dL
+    ws.Cells(r, 7).Value = dW
+    ws.Cells(r, 8).Value = dH
+    ws.Cells(r, 9).Value = 1
+    ws.Cells(r, 12).Formula = "=PRODUCT(E" & r & ":K" & r & ")"
+    ws.Cells(r, 13).Value = "MANUAL"
+    ws.Cells(r, 14).Value = secKey
+    ws.Range(ws.Cells(r, 1), ws.Cells(r, 12)).Interior.Color = RGB(235, 245, 255)
+    ws.Cells(r, 6).Select
+
+    Dim okMsg As String
+    okMsg = modUnicode.U("\u0110\u00e3 ch\u00e8n m\u1eabu MANUAL (") & secKey & modUnicode.U(") t\u1ea1i d\u00f2ng ") & r
+    modUnicode.MsgBoxU okMsg, vbInformation
+End Sub

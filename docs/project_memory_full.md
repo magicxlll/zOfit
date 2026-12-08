@@ -74,3 +74,7 @@
 ### BƯỚC 12 (`S13`, `2026-12-08`) — Wave 8: AutoCAD MCP Expansion (`v3.4.0` / `CP-8`)
 - Mở rộng `AutoCadMcpClient` hỗ trợ đủ 5 RPC TCP `9877` (`get_drawing_info`, `get_selection`, `query_entities`, `inspect_entities`, `measure_and_takeoff`) và tách `CadTableGridExtractor` dùng chung.
 - Triển khai `CadColumnScheduleParser`, `CadFootingScheduleParser`, `CadWallSlabParser`, `CadGeometryTakeoffService` kèm 8 lệnh CLI (`parse_*` / `scan_cad_*`) và menu Ribbon hợp nhất `Quét CAD (MCP)` 5 chế độ (Pure-ASCII VBA).
+
+### BƯỚC 13 (`S14`, `2026-12-08`) — Wave 9: Trusted Packaging, Code Signing & Manual Toolkit (`v3.5.0` / `CP-9`)
+- Tạo `build/sign_artifacts.ps1` ký Authenticode SHA-256 + RFC3161 (`-RequireSigning` fail-closed), cập nhật `build/build_release.ps1` sinh `release-manifest.json` & `.sha256`, tạo `build/test_install_bat.ps1` kiểm chứng `install_addin.bat --dry-run --silent`.
+- Ban hành `docs/HUONG_DAN_MANUAL_DXRXC.md`, bổ sung `InsertManualDxRxCTemplate` trong `modQsGenerator.bas` + sub-menu Ribbon `Mẫu MANUAL (DxRxC)` và kiểm thử `SyncEngineTests` cho cả 4 nhóm `MANUAL` (`SOIL_EXC`, `CONC_MISC`, `CONC_SUB`, `CONC_SUP`).

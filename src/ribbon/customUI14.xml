@@ -74,6 +74,20 @@
                   screentip="Đánh dấu dòng đang chọn là MANUAL để giữ nguyên khi Sync"
                   supertip="Mọi dòng DxRxC tự chèn thêm vào *_Detail hoặc TKT_* sẽ luôn được SyncEngine bảo toàn 100%."
                   onAction="Ribbon_OnAction" />
+          <menu id="mnuManualTemplates" label="Mẫu MANUAL (DxRxC)" size="normal"
+                imageMso="TableInsertRowsBelow"
+                screentip="Chèn nhanh dòng MANUAL theo đúng nhóm ranh giới QS"
+                supertip="Chèn mẫu DxRxC sống (=PRODUCT(E:K)) cho San nền Civil 3D, Cảnh quan, Cấu kiện dị hình hoặc Chi tiết kiến trúc.">
+            <button id="btnManualEarthwork" label="San nền / Đào đắp (SOIL_EXC)"
+                    imageMso="TableInsertRowsBelow" onAction="Ribbon_OnAction" />
+            <button id="btnManualLandscape" label="Cảnh quan / Cây xanh (CONC_MISC)"
+                    imageMso="TableInsertRowsBelow" onAction="Ribbon_OnAction" />
+            <menuSeparator id="sepManual1" />
+            <button id="btnManualIrregular" label="Cấu kiện dị hình ngầm (CONC_SUB)"
+                    imageMso="TableInsertRowsBelow" onAction="Ribbon_OnAction" />
+            <button id="btnManualArchDetail" label="Chi tiết kiến trúc thân (CONC_SUP)"
+                    imageMso="TableInsertRowsBelow" onAction="Ribbon_OnAction" />
+          </menu>
           <separator id="sepBoq1" />
           <button id="btnBoqLinker" label="3. Map-Link BOQ" size="large"
                   imageMso="HyperlinkInsert"
