@@ -161,3 +161,45 @@
 ### - [x] `ECO-02`: Chuẩn hóa Bộ nhớ 3 Tầng zApp (`PROJECT_MEMORY.md`, `docs/project_memory_full.md`, `docs/PROJECT_HANDOVER_AND_DEBUG_GUIDE.md`, `scripts/check_memory_health.py`) & Đồ thị Tri thức Graphify (`.graphifyignore`, `scripts/update_knowledge_graph.sh`, `graphify-out/`)
 - **Verify**: `python scripts/check_memory_health.py` PASS, `scripts/update_knowledge_graph.sh` + `graphify query` OK, `dotnet test` 22/22 PASS, `scripts/sync_to_brain.sh` PASS.
 
+---
+
+# Roadmap Kế Tiếp (`v3.3.0` → `v4.0.0` — Chờ Chủ dự án duyệt triển khai)
+
+> **Đặc tả:** [SPEC_V3_3_TO_V4_ROADMAP.md](../docs/SPEC_V3_3_TO_V4_ROADMAP.md) · **Kế hoạch chi tiết:** [plan_v3_3_to_v4.md](plan_v3_3_to_v4.md)
+
+| Wave | Phiên bản | Mục tiêu | Số Task | Tiến độ | Trạng thái |
+|---|---|---|---:|---:|---|
+| **Wave 7** *(Prerequisite)* | `v3.3.0` | Ổn định Nền tảng, SSOT Version, Portable Build, `CONSTRAINTS.md`, Hardening MCP/xUnit | 6 | 0/6 | 📋 Chờ duyệt spec/plan |
+| **Wave 8** | `v3.4.0` | Mở rộng AutoCAD MCP (Cột, Móng, Vách/Sàn, Đo Pline/Area/Dim) | 7 | 0/7 | ⏳ Sau `CP-7` |
+| **Wave 9** | `v3.5.0` | Code Signing, Release Manifest + `.sha256`, `install_addin.bat` Test & Bộ mẫu `MANUAL` `DxRxC` | 4 | 0/4 | ⏳ Sau `CP-7` |
+| **Wave 10** *(Opt-In)* | `v4.0.0` | Dual-Channel OTA & Hardware Activation `ZAPP-ACT v2.0` (`app_id=zofit`) | 4 | 0/4 | ⏳ Sau `CP-9` |
+
+## Wave 7 (`v3.3.0`) — Foundation Stabilization *(Bắt buộc đi trước)*
+- [ ] `W7-T01`: Thiết lập Version SSOT (`VERSION` + `Directory.Build.props`) và đọc version động trong `Engine`, `Installer`, `modRibbon.bas`
+- [ ] `W7-T02`: Loại bỏ đường dẫn cứng trong toàn bộ `build/*.ps1` (`$PSScriptRoot`) & đọc `VERSION`
+- [ ] `W7-T03`: Tạo `CONSTRAINTS.md`, `build/verify_all.ps1` và kiểm tra `VERSION` SSOT trong `scripts/check_memory_health.py`
+- [ ] `W7-T04`: Gia cố `AutoCadMcpClient` (bỏ nuốt lỗi im lặng) & mở rộng xUnit tests (`>= 35` tests PASS)
+- [ ] `W7-T05`: Đồng bộ `docs/spec.md` (§9 checkboxes) & bổ sung hướng dẫn MCP v3.2 vào `docs/HUONG_DAN_QS_REBARCONFIG.md`
+- [ ] `W7-T06`: Nâng cấp `build_release.ps1` & vượt cổng Checkpoint `CP-7`
+
+## Wave 8 (`v3.4.0`) — AutoCAD MCP Expansion
+- [ ] `W8-T01`: Mở rộng `AutoCadMcpClient` đủ 5 RPC TCP `9877` & tách `CadTableGridExtractor` dùng chung
+- [ ] `W8-T02`: Parser Bảng Cột (`CadColumnScheduleParser` + `scan_cad_column`)
+- [ ] `W8-T03`: Parser Bảng Móng / Đài cọc (`CadFootingScheduleParser` + `scan_cad_footing`)
+- [ ] `W8-T04`: Parser Bảng Vách / Bể & Sàn (`CadWallSlabParser` + `scan_cad_wall_slab`)
+- [ ] `W8-T05`: Dịch vụ Đo Hình học Trực tiếp `LWPOLYLINE`/`HATCH`/`DIMENSION`/`INSERT` (`CadGeometryTakeoffService` + `scan_cad_takeoff`)
+- [ ] `W8-T06`: Tích hợp Menu `Quét CAD (MCP)` trên `customUI14.xml` & Pure-ASCII VBA (`modRibbon.bas`, `modCadParser.bas`)
+- [ ] `W8-T07`: Kiểm thử E2E & Đóng gói Checkpoint `CP-8` (`v3.4.0`)
+
+## Wave 9 (`v3.5.0`) — Trusted Packaging & Manual Boundary Toolkit
+- [ ] `W9-T01`: Tạo `build/sign_artifacts.ps1` (Authenticode SHA-256 + RFC3161 Timestamp, `-RequireSigning`)
+- [ ] `W9-T02`: Sinh `release-manifest.json` + `.sha256` & kiểm chứng `install_addin.bat` offline fallback
+- [ ] `W9-T03`: Chuẩn hóa `docs/HUONG_DAN_MANUAL_DXRXC.md` & mẫu chèn nhanh `MANUAL` `DxRxC`
+- [ ] `W9-T04`: Kiểm thử & Đóng gói Checkpoint `CP-9` (`v3.5.0`)
+
+## Wave 10 (`v4.0.0`, Opt-In) — zApp Ecosystem Distribution
+- [ ] `W10-T01`: Cờ cấu hình `OfflineOnly` mặc định & `UpdateCheckService` (HTTPS allowlist, SHA-256 64-hex, Anti-Loop)
+- [ ] `W10-T02`: Tích hợp Ribbon `Kiểm tra cập nhật` & `build/publish_ota_manifest.ps1` (2 kênh `version-debug.json` / `version.json`)
+- [ ] `W10-T03`: `ZappActivationClient` (Windows CNG/DPAPI `ECDSA P-256`, chuẩn hóa `DerToP1363` 64-byte, Offline Lease / Voucher)
+- [ ] `W10-T04`: Kiểm chứng Dual-Profile (`OfflineOnly` + `CommercialOptIn`) & Checkpoint `CP-10` (`v4.0.0`)
+

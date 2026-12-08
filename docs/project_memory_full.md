@@ -60,3 +60,7 @@
 ### BƯỚC 9 (`S10`, `2026-12-08`) — Ecosystem Integration: Bộ nhớ 3 Tầng & Graphify (`ECO-02`)
 - Thiết lập đầy đủ Bộ nhớ 3 Tầng chuẩn zApp (`PROJECT_MEMORY.md`, `docs/project_memory_full.md`, `docs/PROJECT_HANDOVER_AND_DEBUG_GUIDE.md`, `scripts/check_memory_health.py`), giữ `memory.md` đồng bộ tương thích ngược.
 - Thiết lập Graphify (`.graphifyignore`, `scripts/update_knowledge_graph.sh`, bỏ qua `graphify-out/` trong `.gitignore`), dựng đồ thị AST mã nguồn + docs và cập nhật chỉ thị `AGENTS.md`, `GEMINI.md`, `.agents/rules/git_sync_rules.md`, `tasks/todo.md`.
+
+### BƯỚC 10 (`S11`, `2026-12-08`) — Roadmap Spec & Implementation Plan (`v3.3.0` → `v4.0.0`)
+- Kiểm toán toàn bộ codebase phát hiện 5 điểm nghẽn nền tảng cần khóa trước khi mở rộng: đường dẫn cứng trong 7 script `build/*.ps1`, lệch phiên bản `2.1`/`2.1.0` tại 5 vị trí, thiếu `CONSTRAINTS.md` & `verify_all.ps1`, `AutoCadMcpClient.ParseEntityItems` nuốt exception im lặng, và lệch trạng thái trong `docs/spec.md` / `docs/HUONG_DAN_QS_REBARCONFIG.md`.
+- Tạo `docs/SPEC_V3_3_TO_V4_ROADMAP.md` và `tasks/plan_v3_3_to_v4.md` (4 Waves / 21 Tasks: Wave 7 ổn định nền tảng `v3.3.0` làm cổng bắt buộc, Wave 8 mở rộng AutoCAD MCP `v3.4.0`, Wave 9 Code Signing & `MANUAL` toolkit `v3.5.0`, Wave 10 opt-in OTA + `ZAPP-ACT v2.0` `v4.0.0`), cập nhật `tasks/todo.md`, `PROJECT_MEMORY.md`, `memory.md`.
